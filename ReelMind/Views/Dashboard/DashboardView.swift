@@ -14,6 +14,7 @@ public struct DashboardView: View {
     @State private var showRenameOrgAlert = false
     @State private var renameOrgName = ""
     @State private var selectedOrgLogoItem: PhotosPickerItem? = nil
+    @State private var showOrgLogoPicker = false
     @State private var logoRefreshToken = UUID()
     private let shareTip = ShareExtensionTip()
 
@@ -242,7 +243,9 @@ public struct DashboardView: View {
                                     Label("Cambiar Nombre...", systemImage: "pencil")
                                 }
 
-                                PhotosPicker(selection: $selectedOrgLogoItem, matching: .images) {
+                                Button {
+                                    showOrgLogoPicker = true
+                                } label: {
                                     Label("Cambiar Logo...", systemImage: "photo.badge.plus")
                                 }
 
@@ -398,6 +401,7 @@ public struct DashboardView: View {
             .sheet(isPresented: $showingToolsSheet) {
                 ManageReelToolsSheet(viewModel: viewModel)
             }
+            .photosPicker(isPresented: $showOrgLogoPicker, selection: $selectedOrgLogoItem, matching: .images)
         }
     }
 }

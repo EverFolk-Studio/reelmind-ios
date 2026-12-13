@@ -31,7 +31,7 @@ targets:
       - target: ReelMindShare
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.reelmind.app
+        PRODUCT_BUNDLE_IDENTIFIER: es.everfolkstudio.ReelMind
         PRODUCT_NAME: ReelMind
         INFOPLIST_FILE: ReelMind/App/Info.plist
         GENERATE_INFOPLIST_FILE: NO
@@ -52,7 +52,7 @@ targets:
       - path: ReelMind/Services
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.reelmind.app.share
+        PRODUCT_BUNDLE_IDENTIFIER: es.everfolkstudio.ReelMind.share
         PRODUCT_NAME: ReelMindShare
         INFOPLIST_FILE: ReelMindShare/Info.plist
         GENERATE_INFOPLIST_FILE: NO
@@ -67,7 +67,7 @@ targets:
       - target: ReelMind
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.reelmind.app.tests
+        PRODUCT_BUNDLE_IDENTIFIER: es.everfolkstudio.ReelMind.tests
         GENERATE_INFOPLIST_FILE: YES
         CODE_SIGNING_ALLOWED: NO
 

@@ -12,6 +12,7 @@
 		0547F27A67CE50E60113A8AE /* ShareView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27B40B7FFF3CF0114F913FBE /* ShareView.swift */; };
 		0751307C8065A5E5E38F207B /* VaultCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE8F874DD7F0C4F567D568A7 /* VaultCatalog.swift */; };
 		0942CBBEF788930008465EE6 /* SavedPromptsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5709C24C1339476FB584CC3F /* SavedPromptsView.swift */; };
+		0DACB6FAF5BA2E82F5DA70EC /* OrganizationLogoStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9447D545C7960755DFF73379 /* OrganizationLogoStore.swift */; };
 		144EEEBEFB71DB5C9E4D2793 /* PromptFilterBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8B3982BB784562FC417EB1F /* PromptFilterBar.swift */; };
 		1D25E9C771C30C39602F6A1A /* ManageReelToolsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20355F3AFDD06D5A8368534E /* ManageReelToolsSheet.swift */; };
 		1FD402AED13AB8CF6023D0A8 /* ReelDetailViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAB69FA7E6FF5A205C0847BC /* ReelDetailViewModel.swift */; };
@@ -58,6 +59,7 @@
 		99F08A55452FD3709E890EC7 /* VaultRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E731E0677D99EF801D59631 /* VaultRepository.swift */; };
 		9F56E2E59B00E58D94BD597C /* ReelMindApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8B10C16A0691B2B8C73B75B /* ReelMindApp.swift */; };
 		A6BC5B288D80861D64C82AC8 /* SavedPrompt.swift in Sources */ = {isa = PBXBuildFile; fileRef = E23795DCE19DCA1CCDC7A15A /* SavedPrompt.swift */; };
+		A8EF20EEF4BB2A957F3373D8 /* OrganizationLogoStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9447D545C7960755DFF73379 /* OrganizationLogoStore.swift */; };
 		AAC6F49E473671C34011178A /* ReelDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C17D315D0EBEA1DF246255F1 /* ReelDetailView.swift */; };
 		AC92216C82135D6A6EC48040 /* GeminiService.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEFA16C301AA1291B0BC58FB /* GeminiService.swift */; };
 		ADB5707C72F4118EA4769755 /* ManagePromptCategoriesSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4D12DF19555D45A933D4890 /* ManagePromptCategoriesSheet.swift */; };
@@ -69,6 +71,7 @@
 		BE79E2323C3563A0DFDBAC8C /* AppLockService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E9C691A1665BD5D76998431 /* AppLockService.swift */; };
 		BED9B5D9353AAC5D8628845C /* PromptCardRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1C56C821CEAED2894D5B66E /* PromptCardRow.swift */; };
 		C4EE30DA5F38A15BDD9BAB97 /* VaultStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAD331628526947D1B911307 /* VaultStore.swift */; };
+		C5485D67F3784B92E619DE3C /* OrganizationBadgeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62EAE6383A6B89E048A2FFBD /* OrganizationBadgeView.swift */; };
 		C57781A83B7C9BD592B1A594 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5743F77523A578756A34D48C /* AppSettings.swift */; };
 		D171F43A35D61AB9EC3B5142 /* NeoBrutalismTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C8D2674C6588108C5ECC2E5 /* NeoBrutalismTheme.swift */; };
 		D372948ECEE3C0F6180E8FD9 /* PlatformIconView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54347D066E4D223387BCE8E8 /* PlatformIconView.swift */; };
@@ -138,6 +141,7 @@
 		5743F77523A578756A34D48C /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
 		5ED68DC7341E069DDA36B9F4 /* PromptStudioView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PromptStudioView.swift; sourceTree = "<group>"; };
 		5FDB902C4817E2A3F3F0668F /* ReelListViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReelListViewModel.swift; sourceTree = "<group>"; };
+		62EAE6383A6B89E048A2FFBD /* OrganizationBadgeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrganizationBadgeView.swift; sourceTree = "<group>"; };
 		6A204BB9EA56AF8E498661E6 /* LocalVaultService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalVaultService.swift; sourceTree = "<group>"; };
 		6EB18E559BF21E26E5EDE4BA /* PromptsSectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PromptsSectionView.swift; sourceTree = "<group>"; };
 		7B1309F78AD30D79BAED04C0 /* IngestionViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IngestionViewModel.swift; sourceTree = "<group>"; };
@@ -146,6 +150,7 @@
 		8E731E0677D99EF801D59631 /* VaultRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultRepository.swift; sourceTree = "<group>"; };
 		91886C53D417ACB6F9528DA5 /* ShareExtensionTip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareExtensionTip.swift; sourceTree = "<group>"; };
 		929804D44F13BAB2786D4E7C /* StepsSectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StepsSectionView.swift; sourceTree = "<group>"; };
+		9447D545C7960755DFF73379 /* OrganizationLogoStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrganizationLogoStore.swift; sourceTree = "<group>"; };
 		9B66CC8237E120FE83DB5098 /* SavedPromptsViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedPromptsViewModel.swift; sourceTree = "<group>"; };
 		9DECC11B268B7680EF6D67DB /* AppLockView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLockView.swift; sourceTree = "<group>"; };
 		A16B291A9B3F96628D400C7F /* Folder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Folder.swift; sourceTree = "<group>"; };
@@ -206,6 +211,7 @@
 				DEFA16C301AA1291B0BC58FB /* GeminiService.swift */,
 				B448A752FB0035F206432D6F /* KeychainService.swift */,
 				6A204BB9EA56AF8E498661E6 /* LocalVaultService.swift */,
+				9447D545C7960755DFF73379 /* OrganizationLogoStore.swift */,
 				FD6C7318DD2145AD5749F326 /* ReelMindError.swift */,
 				4EA93686958C4E652895EA2F /* SecurityAuditLogger.swift */,
 				21E3E40800C21795EAD27504 /* ToolCatalogStore.swift */,
@@ -272,6 +278,7 @@
 				CBF594858F29B2112117D97B /* FolderFilterBar.swift */,
 				3B50CCDFC980C915D291825F /* ManageReelFoldersSheet.swift */,
 				20355F3AFDD06D5A8368534E /* ManageReelToolsSheet.swift */,
+				62EAE6383A6B89E048A2FFBD /* OrganizationBadgeView.swift */,
 				54347D066E4D223387BCE8E8 /* PlatformIconView.swift */,
 				D6E891BEB04A8222FD14519F /* ReelCardView.swift */,
 				DA1BF0C3D15EC53CF62C7092 /* ToolFilterBar.swift */,
@@ -514,6 +521,7 @@
 				933D7BC70FEABBB93A2B8B50 /* KeychainService.swift in Sources */,
 				35EF8D86A82A9430F1D97628 /* LocalVaultService.swift in Sources */,
 				26F5D84CE30B88B49D57D35B /* Organization.swift in Sources */,
+				A8EF20EEF4BB2A957F3373D8 /* OrganizationLogoStore.swift in Sources */,
 				75DB2A9454540EB4D92B9F6C /* PromptVariation.swift in Sources */,
 				876A2F36564E0538B5377658 /* Reel.swift in Sources */,
 				B22ECD5296949D04761F8BED /* ReelMindError.swift in Sources */,
@@ -552,6 +560,8 @@
 				1D25E9C771C30C39602F6A1A /* ManageReelToolsSheet.swift in Sources */,
 				D171F43A35D61AB9EC3B5142 /* NeoBrutalismTheme.swift in Sources */,
 				B74FE61EF7236700CAD650C0 /* Organization.swift in Sources */,
+				C5485D67F3784B92E619DE3C /* OrganizationBadgeView.swift in Sources */,
+				0DACB6FAF5BA2E82F5DA70EC /* OrganizationLogoStore.swift in Sources */,
 				D372948ECEE3C0F6180E8FD9 /* PlatformIconView.swift in Sources */,
 				BED9B5D9353AAC5D8628845C /* PromptCardRow.swift in Sources */,
 				77300DAD0C9C213DA9FB1E12 /* PromptEditorSheet.swift in Sources */,

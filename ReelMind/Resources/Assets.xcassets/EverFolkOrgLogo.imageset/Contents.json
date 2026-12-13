@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "everfolk-org-logo.png",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

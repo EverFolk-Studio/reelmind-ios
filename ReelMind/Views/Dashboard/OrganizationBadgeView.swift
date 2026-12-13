@@ -35,8 +35,11 @@ public struct OrganizationBadgeView: View {
                     .frame(width: size, height: size)
                     .clipShape(Circle())
             } else {
-                Image(systemName: "building.2.crop.circle")
-                    .font(.system(size: size))
+                Image("EverFolkOrgLogo")
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: size, height: size)
+                    .clipShape(Circle())
             }
         }
     }
