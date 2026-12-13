@@ -121,6 +121,21 @@ public final class ReelListViewModel {
         }
     }
 
+    public func renameOrganization(name: String) async {
+        guard let org = selectedOrganization else { return }
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        do {
+            let updated = try await repository.updateOrganization(id: org.id, name: trimmed)
+            if let index = organizations.firstIndex(where: { $0.id == updated.id }) {
+                organizations[index] = updated
+            }
+            selectedOrganization = updated
+        } catch {
+            self.errorMessage = "Error renombrando organización: \(error.localizedDescription)"
+        }
+    }
+
     public func inviteMember(username: String) async -> Bool {
         guard let org = selectedOrganization else { return false }
         let clean = username.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()

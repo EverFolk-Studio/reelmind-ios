@@ -18,6 +18,7 @@ public protocol VaultStore: Sendable {
     func deleteFolder(id: String) async throws
 
     func fetchOrganizations() async throws -> [Organization]
+    func updateOrganization(id: String, name: String) async throws -> Organization
 
     func fetchSavedPrompts(orgId: String?) async throws -> [SavedPrompt]
     func createSavedPrompt(_ prompt: SavedPrompt) async throws -> SavedPrompt
@@ -147,6 +148,10 @@ public struct LocalVaultAdapter: VaultStore {
         []
     }
 
+    public func updateOrganization(id: String, name: String) async throws -> Organization {
+        throw ReelMindError.serverNotConfigured
+    }
+
     public func fetchSavedPrompts(orgId: String?) async throws -> [SavedPrompt] {
         let all = await service.loadPrompts()
         return all.filter { $0.orgId == orgId }
@@ -239,6 +244,10 @@ public struct RemoteAPIAdapter: VaultStore {
 
     public func fetchOrganizations() async throws -> [Organization] {
         try await client.fetchOrganizations()
+    }
+
+    public func updateOrganization(id: String, name: String) async throws -> Organization {
+        try await client.updateOrganization(id: id, name: name)
     }
 
     public func fetchSavedPrompts(orgId: String?) async throws -> [SavedPrompt] {

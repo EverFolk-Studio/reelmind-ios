@@ -90,6 +90,10 @@ public final class VaultRepository: Sendable {
         throw ReelMindError.serverNotConfigured
     }
 
+    public func updateOrganization(id: String, name: String) async throws -> Organization {
+        try await activeStore.updateOrganization(id: id, name: name)
+    }
+
     // MARK: - Cross-space Operations
 
     public func copyReel(_ reel: Reel, toOrganization targetOrgId: String?) async throws -> Reel {

@@ -308,6 +308,25 @@ public final class APIClient: Sendable {
         return try JSONDecoder().decode(Organization.self, from: data)
     }
 
+    public func updateOrganization(id: String, name: String) async throws -> Organization {
+        let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedName.isEmpty else {
+            throw ReelMindError.serverError(message: "El nombre de la organización no puede estar vacío.")
+        }
+
+        let safeId = try encodedPathSegment(id)
+        let url = try makeURL(path: "/api/orgs/\(safeId)")
+        var request = URLRequest(url: url)
+        request.httpMethod = "PUT"
+        applyHeaders(to: &request)
+        request.httpBody = try JSONSerialization.data(withJSONObject: ["name": trimmedName])
+
+        let (data, response) = try await executeData(for: request)
+        try validateResponse(response, data: data)
+
+        return try JSONDecoder().decode(Organization.self, from: data)
+    }
+
     public func fetchOrganizationDetail(orgId: String) async throws -> OrganizationDetail {
         let safeOrgId = try encodedPathSegment(orgId)
         let url = try makeURL(path: "/api/orgs/\(safeOrgId)")

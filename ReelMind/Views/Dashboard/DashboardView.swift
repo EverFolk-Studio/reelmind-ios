@@ -10,6 +10,8 @@ public struct DashboardView: View {
     @State private var newOrgName = ""
     @State private var showInviteMemberAlert = false
     @State private var inviteUsername = ""
+    @State private var showRenameOrgAlert = false
+    @State private var renameOrgName = ""
     private let shareTip = ShareExtensionTip()
 
     public init() {}
@@ -229,6 +231,13 @@ public struct DashboardView: View {
                                 } label: {
                                     Label("Invitar Miembro (@usuario)...", systemImage: "person.badge.plus")
                                 }
+
+                                Button {
+                                    renameOrgName = currentOrg.name
+                                    showRenameOrgAlert = true
+                                } label: {
+                                    Label("Cambiar Nombre...", systemImage: "pencil")
+                                }
                             }
                         }
 
@@ -311,6 +320,17 @@ public struct DashboardView: View {
                 Button("Cancelar", role: .cancel) {}
             } message: {
                 Text("Introduce el nombre del usuario registrado para darle acceso a esta bóveda.")
+            }
+            .alert("Renombrar Organización", isPresented: $showRenameOrgAlert) {
+                TextField("Nuevo nombre de la organización", text: $renameOrgName)
+                Button("Guardar") {
+                    let name = renameOrgName
+                    Task {
+                        await viewModel.renameOrganization(name: name)
+                    }
+                }
+                .disabled(renameOrgName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                Button("Cancelar", role: .cancel) {}
             }
             .sheet(isPresented: $showingFoldersSheet) {
                 ManageReelFoldersSheet(viewModel: viewModel)

@@ -262,6 +262,23 @@ struct ReelMindTests {
         #expect(remoteRepository.activeStore.isLocal == false)
     }
 
+    @Test("VaultRepository routes updateOrganization to the active remote adapter")
+    func vaultRepositoryRenamesOrganizationRemotely() async throws {
+        let remoteRecorder = VaultCallRecorder()
+        let remoteMock = MockVaultStore(label: "remote", recorder: remoteRecorder, reels: [], prompts: [])
+        let repository = VaultRepository(
+            localAdapter: MockVaultStore(label: "local", recorder: VaultCallRecorder(), reels: [], prompts: []),
+            remoteAdapter: remoteMock,
+            modeProvider: { true }
+        )
+
+        let renamed = try await repository.updateOrganization(id: "org-42", name: "Equipo Renombrado")
+
+        #expect(renamed.id == "org-42")
+        #expect(renamed.name == "Equipo Renombrado")
+        #expect(remoteRecorder.calls == ["remote.updateOrganization"])
+    }
+
     @Test("ReelListViewModel creates, renames, and deletes reel folders locally")
     @MainActor
     func reelFoldersCRUD() async {
@@ -480,6 +497,11 @@ private struct MockVaultStore: VaultStore {
     func fetchOrganizations() async throws -> [Organization] {
         record("fetchOrganizations")
         return []
+    }
+
+    func updateOrganization(id: String, name: String) async throws -> Organization {
+        record("updateOrganization")
+        return Organization(id: id, name: name, slug: "mock")
     }
 
     func fetchSavedPrompts(orgId: String?) async throws -> [SavedPrompt] {
