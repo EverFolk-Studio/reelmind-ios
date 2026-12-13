@@ -1,3 +1,7 @@
+<div align="center">
+  <img src="https://raw.githubusercontent.com/EverFolk-Studio/reelmind-ios/main/assets/banner.png" alt="reelmind-ios" width="100%" />
+</div>
+
 # 🧠 ReelMind iOS
 
 <p align="center">
