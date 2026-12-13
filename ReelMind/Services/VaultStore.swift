@@ -18,7 +18,7 @@ public protocol VaultStore: Sendable {
     func deleteFolder(id: String) async throws
 
     func fetchOrganizations() async throws -> [Organization]
-    func updateOrganization(id: String, name: String) async throws -> Organization
+    func updateOrganization(id: String, name: String?, logoData: String?) async throws -> Organization
 
     func fetchSavedPrompts(orgId: String?) async throws -> [SavedPrompt]
     func createSavedPrompt(_ prompt: SavedPrompt) async throws -> SavedPrompt
@@ -28,6 +28,13 @@ public protocol VaultStore: Sendable {
     func analyzeAndTranslatePrompt(_ text: String, categories: [String]) async throws -> GeminiService.PromptAutoMetadata
 
     func purgeAllData(deleteRemoteAccount: Bool) async throws
+}
+
+public extension VaultStore {
+    /// Backwards-compatible rename-only entry point.
+    func updateOrganization(id: String, name: String) async throws -> Organization {
+        try await updateOrganization(id: id, name: name, logoData: nil)
+    }
 }
 
 // MARK: - Local Adapter (on-device App Group JSON vault + Gemini)
@@ -148,7 +155,7 @@ public struct LocalVaultAdapter: VaultStore {
         []
     }
 
-    public func updateOrganization(id: String, name: String) async throws -> Organization {
+    public func updateOrganization(id: String, name: String?, logoData: String?) async throws -> Organization {
         throw ReelMindError.serverNotConfigured
     }
 
@@ -246,8 +253,8 @@ public struct RemoteAPIAdapter: VaultStore {
         try await client.fetchOrganizations()
     }
 
-    public func updateOrganization(id: String, name: String) async throws -> Organization {
-        try await client.updateOrganization(id: id, name: name)
+    public func updateOrganization(id: String, name: String?, logoData: String?) async throws -> Organization {
+        try await client.updateOrganization(id: id, name: name, logoData: logoData)
     }
 
     public func fetchSavedPrompts(orgId: String?) async throws -> [SavedPrompt] {

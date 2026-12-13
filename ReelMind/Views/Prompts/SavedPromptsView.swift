@@ -155,7 +155,7 @@ public struct SavedPromptsView: View {
                         }
                     } label: {
                         HStack(spacing: 5) {
-                            Image(systemName: viewModel.selectedOrganization == nil ? "person.crop.circle" : "building.2.crop.circle")
+                            OrganizationBadgeView(organization: viewModel.selectedOrganization)
                             Text(viewModel.selectedOrganization?.name ?? "Personal")
                                 .font(.subheadline.weight(.semibold))
                             Image(systemName: "chevron.up.chevron.down")

@@ -90,8 +90,12 @@ public final class VaultRepository: Sendable {
         throw ReelMindError.serverNotConfigured
     }
 
+    public func updateOrganization(id: String, name: String?, logoData: String?) async throws -> Organization {
+        try await activeStore.updateOrganization(id: id, name: name, logoData: logoData)
+    }
+
     public func updateOrganization(id: String, name: String) async throws -> Organization {
-        try await activeStore.updateOrganization(id: id, name: name)
+        try await updateOrganization(id: id, name: name, logoData: nil)
     }
 
     // MARK: - Cross-space Operations
@@ -211,6 +215,8 @@ public final class VaultRepository: Sendable {
 
         KeychainService.shared.delete(key: "reelmind_api_token")
         KeychainService.shared.delete(key: "gemini_api_key")
+
+        OrganizationLogoStore.shared.purgeAllLogos()
 
         let appGroupDefaults = UserDefaults.appGroup
         for key in ["reelmind_server_url", "reelmind_use_server_mode", "gemini_model", "reelmind_custom_tools", "saved_prompt_categories_personal"] {

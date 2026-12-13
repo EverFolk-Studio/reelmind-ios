@@ -1,5 +1,6 @@
 import SwiftUI
 import TipKit
+import PhotosUI
 
 public struct DashboardView: View {
     @State public var viewModel = ReelListViewModel()
@@ -12,6 +13,8 @@ public struct DashboardView: View {
     @State private var inviteUsername = ""
     @State private var showRenameOrgAlert = false
     @State private var renameOrgName = ""
+    @State private var selectedOrgLogoItem: PhotosPickerItem? = nil
+    @State private var logoRefreshToken = UUID()
     private let shareTip = ShareExtensionTip()
 
     public init() {}
@@ -238,6 +241,22 @@ public struct DashboardView: View {
                                 } label: {
                                     Label("Cambiar Nombre...", systemImage: "pencil")
                                 }
+
+                                PhotosPicker(selection: $selectedOrgLogoItem, matching: .images) {
+                                    Label("Cambiar Logo...", systemImage: "photo.badge.plus")
+                                }
+
+                                if OrganizationLogoStore.shared.loadLogoData(for: currentOrg) != nil {
+                                    Button(role: .destructive) {
+                                        OrganizationLogoStore.shared.removeLogo(for: currentOrg.id)
+                                        logoRefreshToken = UUID()
+                                        Task {
+                                            await viewModel.updateOrganizationLogo(data: nil)
+                                        }
+                                    } label: {
+                                        Label("Quitar Logo", systemImage: "trash")
+                                    }
+                                }
                             }
                         }
 
@@ -251,7 +270,10 @@ public struct DashboardView: View {
                         }
                     } label: {
                         HStack(spacing: 5) {
-                            Image(systemName: viewModel.selectedOrganization == nil ? "person.crop.circle" : "building.2.crop.circle")
+                            OrganizationBadgeView(
+                                organization: viewModel.selectedOrganization,
+                                refreshToken: logoRefreshToken
+                            )
                             Text(viewModel.selectedOrganization?.name ?? "Personal")
                                 .font(.subheadline.weight(.semibold))
                             Image(systemName: "chevron.up.chevron.down")
@@ -344,6 +366,24 @@ public struct DashboardView: View {
             }
             .task {
                 await viewModel.loadData()
+            }
+            .onChange(of: selectedOrgLogoItem) { _, newItem in
+                guard let newItem, let org = viewModel.selectedOrganization else {
+                    selectedOrgLogoItem = nil
+                    return
+                }
+                Task {
+                    let raw = try? await newItem.loadTransferable(type: Data.self)
+                    guard let raw,
+                          let resized = OrganizationLogoStore.shared.resizedLogoData(from: raw) else {
+                        selectedOrgLogoItem = nil
+                        return
+                    }
+                    OrganizationLogoStore.shared.saveLogo(resized, for: org.id)
+                    logoRefreshToken = UUID()
+                    selectedOrgLogoItem = nil
+                    await viewModel.updateOrganizationLogo(data: resized)
+                }
             }
             .alert("ReelMind", isPresented: Binding(
                 get: { viewModel.statusAlertMessage != nil },

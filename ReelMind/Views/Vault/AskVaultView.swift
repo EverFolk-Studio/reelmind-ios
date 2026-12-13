@@ -38,7 +38,7 @@ public struct AskVaultView: View {
                                 }
                             } label: {
                                 HStack(spacing: 6) {
-                                    Image(systemName: viewModel.selectedOrganization == nil ? "person.crop.circle" : "building.2.crop.circle")
+                                    OrganizationBadgeView(organization: viewModel.selectedOrganization)
                                     Text(viewModel.selectedOrganization == nil ? "Ámbito: Bóveda Personal" : "Ámbito: \(viewModel.selectedOrganization!.name)")
                                         .font(.caption.bold())
                                     Image(systemName: "chevron.up.chevron.down")

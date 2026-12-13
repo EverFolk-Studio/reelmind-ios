@@ -136,6 +136,24 @@ public final class ReelListViewModel {
         }
     }
 
+    /// Persists the logo locally (already done by `OrganizationLogoStore`) and mirrors it to the
+    /// backend when available. Remote sync is best-effort: a backend that ignores `logo_data`
+    /// must not block the UI or undo the local cache.
+    public func updateOrganizationLogo(data: Data?) async {
+        guard let org = selectedOrganization else { return }
+        let payload = data.map { "data:image/jpeg;base64,\($0.base64EncodedString())" } ?? ""
+
+        do {
+            let updated = try await repository.updateOrganization(id: org.id, name: nil, logoData: payload)
+            if let index = organizations.firstIndex(where: { $0.id == updated.id }) {
+                organizations[index] = updated
+            }
+            selectedOrganization = updated
+        } catch {
+            // Best-effort remote sync only; the local cache already reflects the change.
+        }
+    }
+
     public func inviteMember(username: String) async -> Bool {
         guard let org = selectedOrganization else { return false }
         let clean = username.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()

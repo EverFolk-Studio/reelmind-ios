@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import UIKit
 @testable import ReelMind
 
 @Suite("ReelMind Core & Security Tests")
@@ -279,6 +280,128 @@ struct ReelMindTests {
         #expect(remoteRecorder.calls == ["remote.updateOrganization"])
     }
 
+    // MARK: - Organization Logo
+
+    @Test("Organization decodes logo_data when present and tolerates its absence")
+    func organizationDecodesLogoData() throws {
+        let withLogo = """
+        {
+            "id": "org-1",
+            "name": "Equipo IA",
+            "slug": "equipo-ia",
+            "description": "Squad",
+            "owner_id": "user-1",
+            "owner_username": "wacko",
+            "role": "owner",
+            "members_count": 3,
+            "reels_count": 7,
+            "created_at": "2026-01-01T00:00:00Z",
+            "updated_at": "2026-01-02T00:00:00Z",
+            "logo_data": "data:image/jpeg;base64,AAAA"
+        }
+        """.data(using: .utf8)!
+
+        let decoded = try JSONDecoder().decode(Organization.self, from: withLogo)
+        #expect(decoded.logoData == "data:image/jpeg;base64,AAAA")
+        #expect(decoded.name == "Equipo IA")
+        #expect(decoded.membersCount == 3)
+
+        let withoutLogo = """
+        {
+            "id": "org-2",
+            "name": "Personal Team",
+            "slug": "personal-team",
+            "description": "",
+            "owner_id": "user-1",
+            "owner_username": null,
+            "role": "member",
+            "members_count": 1,
+            "reels_count": 0,
+            "created_at": "",
+            "updated_at": ""
+        }
+        """.data(using: .utf8)!
+
+        let plain = try JSONDecoder().decode(Organization.self, from: withoutLogo)
+        #expect(plain.logoData == nil)
+        #expect(plain.ownerUsername == nil)
+    }
+
+    @Test("OrganizationLogoStore saves, loads, and removes a logo round-trip")
+    func organizationLogoStoreRoundTrip() {
+        let store = OrganizationLogoStore.shared
+        let orgId = "org_logo_test_\(UUID().uuidString)"
+        let org = Organization(id: orgId, name: "Logo Test", slug: "logo-test")
+
+        defer { store.removeLogo(for: org.id) }
+
+        let jpeg = Self.makeTestJPEG()
+        #expect(jpeg != nil)
+        guard let jpeg else { return }
+
+        // Start clean.
+        store.removeLogo(for: org.id)
+        #expect(store.loadLogoData(for: org) == nil)
+
+        store.saveLogo(jpeg, for: org.id)
+        let loaded = store.loadLogoData(for: org)
+        #expect(loaded == jpeg)
+        #expect(store.loadLogoImage(for: org) != nil)
+        #expect(store.loadLogoData(for: nil) == nil)
+
+        store.removeLogo(for: org.id)
+        #expect(store.loadLogoData(for: org) == nil)
+    }
+
+    @Test("OrganizationLogoStore caches base64 payloads and sanitizes unsafe ids")
+    func organizationLogoStoreCachesBase64Payloads() {
+        let store = OrganizationLogoStore.shared
+        let orgId = "org/../unsafe id \(UUID().uuidString.prefix(6))"
+        let jpeg = Self.makeTestJPEG() ?? Data([0xFF, 0xD8, 0xFF, 0xD9])
+        let base64 = "data:image/jpeg;base64,\(jpeg.base64EncodedString())"
+        let org = Organization(id: orgId, name: "Unsafe", slug: "unsafe", logoData: base64)
+
+        defer { store.removeLogo(for: orgId) }
+        store.removeLogo(for: orgId)
+
+        let decoded = store.loadLogoData(for: org)
+        #expect(decoded == jpeg)
+        // Second read must come from the local cache.
+        #expect(store.loadLogoData(for: org) == jpeg)
+
+        store.removeLogo(for: orgId)
+    }
+
+    @Test("OrganizationLogoStore resizes oversized images to the requested bound")
+    func organizationLogoStoreResizesImages() {
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: 480, height: 240))
+        let source = renderer.image { context in
+            UIColor.systemTeal.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 480, height: 240))
+        }
+        guard let raw = source.pngData() else {
+            Issue.record("Could not encode source image")
+            return
+        }
+
+        let resized = OrganizationLogoStore.shared.resizedLogoData(from: raw, maxDimension: 160)
+        guard let resized, let image = UIImage(data: resized) else {
+            Issue.record("Could not resize image")
+            return
+        }
+        #expect(max(image.size.width, image.size.height) <= 160.5)
+        #expect(OrganizationLogoStore.shared.resizedLogoData(from: Data([0x00, 0x01])) == nil)
+    }
+
+    static func makeTestJPEG() -> Data? {
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: 32, height: 32))
+        let image = renderer.image { context in
+            UIColor.systemOrange.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 32, height: 32))
+        }
+        return image.jpegData(compressionQuality: 0.9)
+    }
+
     @Test("ReelListViewModel creates, renames, and deletes reel folders locally")
     @MainActor
     func reelFoldersCRUD() async {
@@ -499,9 +622,9 @@ private struct MockVaultStore: VaultStore {
         return []
     }
 
-    func updateOrganization(id: String, name: String) async throws -> Organization {
+    func updateOrganization(id: String, name: String?, logoData: String?) async throws -> Organization {
         record("updateOrganization")
-        return Organization(id: id, name: name, slug: "mock")
+        return Organization(id: id, name: name ?? "mock", slug: "mock", logoData: logoData)
     }
 
     func fetchSavedPrompts(orgId: String?) async throws -> [SavedPrompt] {

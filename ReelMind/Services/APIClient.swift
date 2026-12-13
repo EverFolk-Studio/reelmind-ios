@@ -308,10 +308,23 @@ public final class APIClient: Sendable {
         return try JSONDecoder().decode(Organization.self, from: data)
     }
 
-    public func updateOrganization(id: String, name: String) async throws -> Organization {
-        let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmedName.isEmpty else {
-            throw ReelMindError.serverError(message: "El nombre de la organización no puede estar vacío.")
+    public func updateOrganization(id: String, name: String?, logoData: String?) async throws -> Organization {
+        var payload: [String: Any] = [:]
+
+        if let name {
+            let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmedName.isEmpty else {
+                throw ReelMindError.serverError(message: "El nombre de la organización no puede estar vacío.")
+            }
+            payload["name"] = trimmedName
+        }
+
+        if let logoData {
+            payload["logo_data"] = logoData
+        }
+
+        guard !payload.isEmpty else {
+            throw ReelMindError.serverError(message: "No hay cambios que guardar en la organización.")
         }
 
         let safeId = try encodedPathSegment(id)
@@ -319,7 +332,7 @@ public final class APIClient: Sendable {
         var request = URLRequest(url: url)
         request.httpMethod = "PUT"
         applyHeaders(to: &request)
-        request.httpBody = try JSONSerialization.data(withJSONObject: ["name": trimmedName])
+        request.httpBody = try JSONSerialization.data(withJSONObject: payload)
 
         let (data, response) = try await executeData(for: request)
         try validateResponse(response, data: data)

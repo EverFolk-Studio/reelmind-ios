@@ -12,6 +12,9 @@ public struct Organization: Codable, Identifiable, Hashable, Sendable {
     public let reelsCount: Int
     public let createdAt: String
     public let updatedAt: String
+    /// Optional base64-encoded image payload synced from the backend (`logo_data`).
+    /// `nil` means the organization has no remote logo; a locally cached JPEG may still exist.
+    public let logoData: String?
 
     enum CodingKeys: String, CodingKey {
         case id, name, slug, description, role
@@ -21,6 +24,7 @@ public struct Organization: Codable, Identifiable, Hashable, Sendable {
         case reelsCount = "reels_count"
         case createdAt = "created_at"
         case updatedAt = "updated_at"
+        case logoData = "logo_data"
     }
 
     public init(
@@ -34,7 +38,8 @@ public struct Organization: Codable, Identifiable, Hashable, Sendable {
         membersCount: Int = 1,
         reelsCount: Int = 0,
         createdAt: String = "",
-        updatedAt: String = ""
+        updatedAt: String = "",
+        logoData: String? = nil
     ) {
         self.id = id
         self.name = name
@@ -47,6 +52,7 @@ public struct Organization: Codable, Identifiable, Hashable, Sendable {
         self.reelsCount = reelsCount
         self.createdAt = createdAt
         self.updatedAt = updatedAt
+        self.logoData = logoData
     }
 }
 
