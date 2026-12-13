@@ -16,6 +16,7 @@ public struct DashboardView: View {
     @State private var selectedOrgLogoItem: PhotosPickerItem? = nil
     @State private var showOrgLogoPicker = false
     @State private var logoRefreshToken = UUID()
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private let shareTip = ShareExtensionTip()
 
     public init() {}
@@ -25,6 +26,8 @@ public struct DashboardView: View {
             VStack(spacing: 0) {
                 // TipKit Coach Mark for Share Extension
                 TipView(shareTip)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 16)
                     .padding(.top, 4)
 
@@ -33,29 +36,15 @@ public struct DashboardView: View {
                     NavigationLink {
                         SettingsView()
                     } label: {
-                        HStack(spacing: 12) {
-                            Image(systemName: "sparkles")
-                                .font(.title2.weight(.bold))
-                                .foregroundStyle(NeoBrutalTheme.ink)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Activate Free Gemini AI")
-                                    .font(.subheadline.weight(.heavy))
-                                    .foregroundStyle(NeoBrutalTheme.ink)
-                                Text("Tap here to add your free Gemini key in 1 click & analyze reels.")
-                                    .font(.caption.weight(.medium))
-                                    .foregroundStyle(NeoBrutalTheme.ink.opacity(0.8))
-                            }
-                            Spacer()
-                            Image(systemName: "chevron.right")
-                                .font(.caption.bold())
-                                .foregroundStyle(NeoBrutalTheme.ink)
-                        }
-                        .padding(12)
-                        .neoBrutalCard(background: NeoBrutalTheme.yellow, cornerRadius: 12, shadowOffset: 3)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 6)
+                        aiSetupBannerContent
+                            .padding(12)
+                            .neoBrutalCard(background: NeoBrutalTheme.yellow, cornerRadius: 12, shadowOffset: 3)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 6)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityHint("Opens Settings to add your Gemini API key.")
                 }
 
                 // Folder Filter Bar
@@ -403,5 +392,68 @@ public struct DashboardView: View {
             }
             .photosPicker(isPresented: $showOrgLogoPicker, selection: $selectedOrgLogoItem, matching: .images)
         }
+    }
+
+    // MARK: - AI Setup Banner (Dynamic Type friendly)
+
+    /// Banner layout adapts so text always wraps instead of truncating:
+    /// inline (icon + text + chevron) at standard sizes, stacked at accessibility sizes.
+    @ViewBuilder
+    private var aiSetupBannerContent: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .center, spacing: 10) {
+                    aiSetupBannerIcon
+                    aiSetupBannerHeadline
+                        .layoutPriority(1)
+                }
+                aiSetupBannerSubtitle
+                    .layoutPriority(1)
+                aiSetupBannerChevron
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            HStack(spacing: 12) {
+                aiSetupBannerIcon
+                VStack(alignment: .leading, spacing: 2) {
+                    aiSetupBannerHeadline
+                    aiSetupBannerSubtitle
+                }
+                .layoutPriority(1)
+                Spacer(minLength: 8)
+                aiSetupBannerChevron
+            }
+        }
+    }
+
+    private var aiSetupBannerIcon: some View {
+        Image(systemName: "sparkles")
+            .font(.title2.weight(.bold))
+            .foregroundStyle(NeoBrutalTheme.ink)
+            .accessibilityHidden(true)
+    }
+
+    private var aiSetupBannerChevron: some View {
+        Image(systemName: "chevron.right")
+            .font(.caption.bold())
+            .foregroundStyle(NeoBrutalTheme.ink)
+            .accessibilityHidden(true)
+    }
+
+    private var aiSetupBannerHeadline: some View {
+        Text("Activate Free Gemini AI")
+            .font(.subheadline.weight(.heavy))
+            .foregroundStyle(NeoBrutalTheme.ink)
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var aiSetupBannerSubtitle: some View {
+        Text("Tap here to add your free Gemini key in 1 click & analyze reels.")
+            .font(.caption.weight(.medium))
+            .foregroundStyle(NeoBrutalTheme.ink.opacity(0.8))
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
