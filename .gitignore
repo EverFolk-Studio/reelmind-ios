@@ -1,0 +1,42 @@
+# Xcode
+build/
+build_local/
+DerivedData/
+*.xcuserstate
+*.xcuserdata/
+xcuserdata/
+
+# Tooling de Asistente / Skills (Excluido del repositorio de la app)
+.agents/
+
+# Documentación local sincronizada (Obsidian iCloud symlinks)
+Apps Xcode
+Docs
+
+# Obsidian (conserva notas y plugins, ignora caché y ventanas)
+**/.obsidian/workspace.json
+**/.obsidian/workspace-mobile.json
+**/.obsidian/cache/
+
+# Archivos de sistema macOS
+.DS_Store
+
+# Secrets & Environment (Blindaje preventivo)
+.env
+.env.*
+*.env
+*.key
+*.pem
+*.cert
+*.p8
+*.p12
+*.mobileprovision
+
+
+# Privacy & Local Tooling
+AGENTS.md
+GEMINI.md
+gemini.md
+Secrets.xcconfig
+*.ipa
+Paladar/

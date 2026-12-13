@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ReelMind iOS — Cliente Nativo con IA On-Device y Local-First</title>
+  <meta name="description" content="ReelMind iOS: cliente nativo Swift 6 con inteligencia artificial en el dispositivo, Share Extension y almacenamiento Local-First." />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="ReelMind iOS — Cliente Nativo con IA On-Device y Local-First" />
+  <meta property="og:description" content="Guarda, organiza y analiza vídeos y prompts con IA directamente en tu iPhone. Swift 6 + Share Extension + Local-First." />
+  <meta property="og:url" content="https://everfolk-studio.github.io/reelmind-ios/" />
+  <meta property="og:image" content="https://raw.githubusercontent.com/Wacko87/reelmind-ios/main/assets/screenshots/01_vault.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="ReelMind iOS — Cliente Nativo con IA On-Device" />
+  <meta name="twitter:description" content="Cliente nativo Swift 6 con Share Extension y almacenamiento Local-First." />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: #020617; color: #f1f5f9; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    a { color: inherit; text-decoration: none; }
+    a:focus-visible, button:focus-visible { outline: 2px solid #a78bfa; outline-offset: 2px; border-radius: 6px; }
+    .container { max-width: 72rem; margin: 0 auto; padding: 0 1rem; }
+    header { position: sticky; top: 0; z-index: 40; border-bottom: 1px solid rgba(30,41,59,.8); background: rgba(2,6,23,.88); backdrop-filter: blur(12px); }
+    .header-inner { height: 4rem; display: flex; align-items: center; justify-content: space-between; }
+    .brand { display: flex; align-items: center; gap: .625rem; font-weight: 700; color: #f1f5f9; letter-spacing: -.02em; }
+    .brand-badge { width: 2rem; height: 2rem; border-radius: .5rem; background: rgba(139,92,246,.15); border: 1px solid rgba(139,92,246,.3); display: flex; align-items: center; justify-content: center; color: #a78bfa; font-size: .875rem; }
+    nav { display: none; align-items: center; gap: 1.5rem; font-size: .875rem; color: #94a3b8; }
+    nav a:hover { color: #fff; }
+    .btn-gh { display: inline-flex; align-items: center; gap: .5rem; padding: .45rem .875rem; border-radius: .5rem; background: #1e293b; border: 1px solid #334155; font-size: .75rem; font-weight: 600; color: #f1f5f9; }
+    .btn-gh:hover { background: #334155; }
+    .hero { border-bottom: 1px solid rgba(30,41,59,.8); padding: 5rem 0; }
+    .hero-grid { display: grid; gap: 3rem; align-items: center; }
+    .pill { display: inline-flex; align-items: center; padding: .3rem .75rem; border-radius: 9999px; background: rgba(139,92,246,.1); border: 1px solid rgba(139,92,246,.25); color: #c4b5fd; font-size: .75rem; font-weight: 600; }
+    h1 { font-size: clamp(1.875rem, 4vw, 3rem); font-weight: 800; letter-spacing: -.025em; color: #fff; line-height: 1.12; margin: 1.25rem 0; }
+    .lead { font-size: 1.0625rem; color: #94a3b8; line-height: 1.65; max-width: 42rem; margin: 0 0 1.5rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+    .btn-primary { padding: .65rem 1.25rem; border-radius: .75rem; background: #7c3aed; color: #fff; font-size: .875rem; font-weight: 600; }
+    .btn-primary:hover { background: #8b5cf6; }
+    .btn-secondary { padding: .65rem 1.25rem; border-radius: .75rem; background: #0f172a; border: 1px solid #334155; color: #e2e8f0; font-size: .875rem; font-weight: 600; }
+    .btn-secondary:hover { background: #1e293b; }
+    .panel { border-radius: 1rem; border: 1px solid #1e293b; background: rgba(15,23,42,.9); overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0,0,0,.5); }
+    .panel-bar { padding: .75rem 1rem; border-bottom: 1px solid #1e293b; display: flex; align-items: center; justify-content: space-between; background: #0f172a; }
+    .dots { display: flex; gap: .375rem; }
+    .dots span { width: .625rem; height: .625rem; border-radius: 9999px; background: #334155; }
+    .panel-body { padding: 1.25rem; display: grid; gap: 1rem; }
+    .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: .75rem; }
+    .stat-box { padding: .875rem; border-radius: .75rem; background: #020617; border: 1px solid #1e293b; }
+    .stat-label { font-size: .6875rem; text-transform: uppercase; letter-spacing: .05em; color: #94a3b8; font-weight: 600; margin: 0; }
+    .stat-val { font-size: 1.25rem; font-weight: 700; color: #fff; margin: .25rem 0 0; }
+    .stat-val.accent { color: #a78bfa; }
+    .row-card { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .75rem; border-radius: .75rem; background: rgba(2,6,23,.7); border: 1px solid rgba(30,41,59,.8); font-size: .75rem; }
+    .row-title { font-weight: 600; color: #e2e8f0; margin: 0; }
+    .row-sub { color: #94a3b8; margin: .2rem 0 0; }
+    .tag { padding: .25rem .625rem; border-radius: .375rem; font-weight: 600; white-space: nowrap; }
+    .tag-violet { background: rgba(139,92,246,.15); color: #c4b5fd; }
+    .tag-slate { background: #1e293b; color: #cbd5e1; font-family: 'JetBrains Mono', monospace; }
+    .section { padding: 5rem 0; }
+    .cards-grid { display: grid; gap: 1.25rem; margin-top: 2.5rem; }
+    .card { padding: 1.5rem; border-radius: 1rem; background: rgba(15,23,42,.6); border: 1px solid #1e293b; }
+    .card h3 { font-size: 1rem; color: #fff; margin: 0 0 .5rem; }
+    .card p { font-size: .875rem; color: #94a3b8; line-height: 1.6; margin: 0; }
+    .privacy-band { border-top: 1px solid rgba(30,41,59,.8); border-bottom: 1px solid rgba(30,41,59,.8); background: rgba(15,23,42,.3); padding: 4rem 0; }
+    .privacy-grid { display: grid; gap: 2.5rem; align-items: center; }
+    .check-list { list-style: none; padding: 0; margin: 0; display: grid; gap: .75rem; font-size: .875rem; color: #cbd5e1; }
+    .check-list li { display: flex; align-items: flex-start; gap: .625rem; }
+    .check { color: #a78bfa; font-weight: 700; }
+    .compile-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; }
+    .copy-btn { padding: .5rem .875rem; border-radius: .5rem; background: #1e293b; border: 1px solid #334155; font-size: .75rem; font-weight: 600; color: #e2e8f0; cursor: pointer; }
+    .copy-btn:hover { background: #334155; }
+    pre { padding: 1.25rem; border-radius: 1rem; background: #0f172a; border: 1px solid #1e293b; overflow-x: auto; font-size: .875rem; color: #c4b5fd; line-height: 1.6; margin: 0; }
+    footer { border-top: 1px solid rgba(30,41,59,.8); padding: 2rem 1rem; text-align: center; font-size: .75rem; color: #94a3b8; }
+    .footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem; margin-top: .5rem; }
+    .footer-links a { color: #cbd5e1; text-decoration: underline; text-underline-offset: 3px; }
+    @media (min-width: 640px) {
+      nav { display: flex; }
+      .cards-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (min-width: 768px) {
+      .privacy-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (min-width: 1024px) {
+      .hero-grid { grid-template-columns: 7fr 5fr; }
+      .cards-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container header-inner">
+      <a href="#" class="brand">
+        <span class="brand-badge">RM</span>
+        <span>ReelMind iOS</span>
+      </a>
+      <nav>
+        <a href="#funciones">Funciones</a>
+        <a href="#privacidad">Privacidad</a>
+        <a href="#compilar">Compilar</a>
+      </nav>
+      <a href="https://github.com/EverFolk-Studio/reelmind-ios" target="_blank" rel="noreferrer" class="btn-gh">
+        Ver en GitHub
+      </a>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="container hero-grid">
+      <div>
+        <div class="pill">Swift 6 · On-Device AI · Share Extension · Local-First</div>
+        <h1>Guarda, organiza y analiza vídeos con IA directamente en tu iPhone.</h1>
+        <p class="lead">
+          Captura enlaces desde cualquier app mediante la Share Extension nativa, procesa metadatos y transcripciones con modelos locales y mantén tu biblioteca siempre disponible sin depender de la nube.
+        </p>
+        <div class="actions">
+          <a href="#compilar" class="btn-primary">Compilar en Xcode</a>
+          <a href="#funciones" class="btn-secondary">Explorar arquitectura</a>
+        </div>
+      </div>
+
+      <div>
+        <div class="panel">
+          <div class="panel-bar">
+            <div class="dots"><span></span><span></span><span></span></div>
+            <span style="font-size:11px;font-family:'JetBrains Mono',monospace;color:#94a3b8;">ReelMindShare · Pipeline</span>
+          </div>
+          <div class="panel-body">
+            <div class="stats-grid">
+              <div class="stat-box">
+                <p class="stat-label">Inferencia</p>
+                <p class="stat-val">On-Device</p>
+              </div>
+              <div class="stat-box">
+                <p class="stat-label">Almacén</p>
+                <p class="stat-val accent">Local-First</p>
+              </div>
+            </div>
+            <div class="row-card">
+              <div>
+                <p class="row-title">Share Extension Nativa</p>
+                <p class="row-sub">Captura instantánea con App Groups</p>
+              </div>
+              <span class="tag tag-violet">Activa</span>
+            </div>
+            <div class="row-card">
+              <div>
+                <p class="row-title">Búsqueda Semántica</p>
+                <p class="row-sub">Etiquetas y resúmenes automáticos</p>
+              </div>
+              <span class="tag tag-slate">Swift 6</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="funciones" class="section">
+    <div class="container">
+      <h2 style="font-size:1.75rem;color:#fff;margin:0;">Inteligencia local y captura sin fricción</h2>
+      <p style="color:#94a3b8;margin:.5rem 0 0;max-width:42rem;">Pensada para guardar contenido útil y recuperarlo al instante sin depender de plataformas externas.</p>
+      <div class="cards-grid">
+        <div class="card">
+          <h3>IA en Dispositivo</h3>
+          <p>Clasificación, resumen y extracción de conceptos clave directamente en el hardware Apple.</p>
+        </div>
+        <div class="card">
+          <h3>Share Extension (ReelMindShare)</h3>
+          <p>Envía reels, shorts o enlaces web desde Safari o redes sociales sin salir de la app origen.</p>
+        </div>
+        <div class="card">
+          <h3>Arquitectura Local-First</h3>
+          <p>Persistencia local inmediata con soporte opcional de sincronización con tu servidor propio.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="privacidad" class="privacy-band">
+    <div class="container privacy-grid">
+      <div>
+        <h2 style="font-size:1.5rem;color:#fff;margin:0;">Privacidad y control total</h2>
+        <p style="font-size:.875rem;color:#94a3b8;margin:.75rem 0 0;line-height:1.6;">
+          Sin rastreadores ni analíticas de terceros. Todo el procesamiento local permanece bajo tu control.
+        </p>
+      </div>
+      <ul class="check-list">
+        <li><span class="check">✓</span><span>Tests unitarios incluidos en el target <code style="font-size:.75rem;background:#1e293b;padding:.15rem .4rem;border-radius:.25rem;">ReelMindTests</code>.</span></li>
+        <li><span class="check">✓</span><span>Swift 6 con aislamiento de concurrencia y código nativo SwiftUI.</span></li>
+        <li><span class="check">✓</span><span>Integración directa con el backend self-hosted de ReelMind.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="compilar" class="section">
+    <div class="container">
+      <div class="compile-head">
+        <div>
+          <h2 style="font-size:1.5rem;color:#fff;margin:0;">Compilar en local con Xcode</h2>
+          <p style="font-size:.875rem;color:#94a3b8;margin:.25rem 0 0;">Abre <code>ReelMind.xcodeproj</code> en Xcode 16+.</p>
+        </div>
+        <button id="copy-btn" onclick="copyCmd()" class="copy-btn">Copiar comando</button>
+      </div>
+      <pre id="build-cmd">git clone https://github.com/EverFolk-Studio/reelmind-ios.git
+cd reelmind-ios
+open ReelMind.xcodeproj</pre>
+    </div>
+  </section>
+
+  <footer>
+    <div>ReelMind iOS · Swift 6 + SwiftUI · Documentación estática sin rastreadores</div>
+    <div class="footer-links">
+      <a href="https://github.com/EverFolk-Studio/reelmind-ios/blob/main/PrivacyPolicy.md" target="_blank" rel="noreferrer">Política de Privacidad</a>
+      <a href="https://github.com/EverFolk-Studio/reelmind-ios/blob/main/TERMS.md" target="_blank" rel="noreferrer">Términos y DMCA</a>
+      <a href="https://github.com/EverFolk-Studio/reelmind-ios/blob/main/LICENSE" target="_blank" rel="noreferrer">Licencia OSS</a>
+      <a href="https://github.com/EverFolk-Studio/reelmind-ios/issues" target="_blank" rel="noreferrer">Contacto / Soporte</a>
+    </div>
+  </footer>
+
+  <script>
+    function copyCmd() {
+      const text = document.getElementById('build-cmd').innerText;
+      navigator.clipboard.writeText(text).then(() => {
+        const btn = document.getElementById('copy-btn');
+        btn.textContent = '¡Copiado!';
+        setTimeout(() => { btn.textContent = 'Copiar comando'; }, 2000);
+      });
+    }
+  </script>
+</body>
+</html>
