@@ -190,11 +190,9 @@ public final class VaultRepository: Sendable {
     }
 
     public func analyzeAndTranslatePrompt(_ text: String, categories: [String]) async throws -> GeminiService.PromptAutoMetadata {
-        // Server mode without a local Gemini key must not depend on on-device AI credentials.
-        if isServerModeEnabled && !localAdapter.hasAICredentials {
-            return try await remoteAdapter.analyzeAndTranslatePrompt(text, categories: categories)
-        }
-        return try await localAdapter.analyzeAndTranslatePrompt(text, categories: categories)
+        // Route strictly through the active store seam, mirroring `analyzeReel` and `askVault`.
+        // Server mode always wins over an on-device Gemini key so routing stays predictable.
+        try await activeStore.analyzeAndTranslatePrompt(text, categories: categories)
     }
 
     // MARK: - Data Purge
