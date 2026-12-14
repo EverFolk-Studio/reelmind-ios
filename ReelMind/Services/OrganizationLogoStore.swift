@@ -10,7 +10,6 @@ public final class OrganizationLogoStore: Sendable {
     public static let shared = OrganizationLogoStore()
 
     private let appGroupIdentifiers = [
-        "group.com.reelmind.app",
         "group.es.everfolkstudio.ReelMind"
     ]
     private let subdirectory = "ReelMind/org_logos"

@@ -1,6 +1,6 @@
 name: ReelMind
 options:
-  bundleIdPrefix: com.reelmind
+  bundleIdPrefix: es.everfolkstudio
   developmentLanguage: en
   knownRegions:
     - en
