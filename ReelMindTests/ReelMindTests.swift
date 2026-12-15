@@ -207,10 +207,22 @@ struct ReelMindTests {
         let vm = SettingsViewModel()
         #expect(vm.acceptedTerms == false)
         vm.registerUsername = "testuser"
-        vm.registerPIN = "1234"
+        vm.registerPIN = "12345678"  // 8 chars: PIN length guard passes, Terms guard triggers
         await vm.registerAccount()
         #expect(vm.serverConnectionSuccess == false)
         #expect(vm.serverStatusMessage?.contains("Términos") == true || vm.serverStatusMessage?.contains("Terms") == true)
+    }
+
+    @Test("SettingsViewModel rejects short password/PIN under 8 characters")
+    @MainActor
+    func settingsRejectsShortPasswordPIN() async {
+        let vm = SettingsViewModel()
+        vm.acceptedTerms = true
+        vm.registerUsername = "testuser"
+        vm.registerPIN = "1234"  // 4 chars, too short
+        await vm.registerAccount()
+        #expect(vm.serverConnectionSuccess == false)
+        #expect(vm.serverStatusMessage?.contains("8 caracteres") == true || vm.serverStatusMessage?.contains("8 characters") == true)
     }
 
     @Test("VaultRepository routes through the injected VaultStore seam")

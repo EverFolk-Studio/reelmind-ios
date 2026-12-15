@@ -143,11 +143,11 @@ public final class SettingsViewModel {
             return
         }
 
-        guard cleanPin.count >= 4 else {
+        guard cleanPin.count >= 8 else {
             serverConnectionSuccess = false
             serverStatusMessage = Locale.current.language.languageCode?.identifier == "es"
-                ? "El PIN debe tener al menos 4 caracteres."
-                : "The PIN must be at least 4 characters."
+                ? "La contraseña o PIN debe tener al menos 8 caracteres."
+                : "The password/PIN must be at least 8 characters."
             return
         }
 

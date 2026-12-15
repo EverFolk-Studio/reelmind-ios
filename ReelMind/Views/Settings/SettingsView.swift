@@ -182,7 +182,7 @@ public struct SettingsView: View {
                                 Text("PIN de Acceso")
                                     .font(.caption.bold())
                                     .foregroundStyle(.secondary)
-                                SecureField("Mínimo 4 caracteres", text: $viewModel.registerPIN)
+                                SecureField("Mínimo 8 caracteres", text: $viewModel.registerPIN)
                             }
 
                             Toggle("Acepto los Términos de Servicio y la Política de Privacidad", isOn: $viewModel.acceptedTerms)
