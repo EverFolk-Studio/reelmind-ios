@@ -2,9 +2,23 @@ import SwiftUI
 
 public struct SavedPromptsView: View {
     @State private var viewModel = SavedPromptsViewModel()
-    @State private var showingEditor = false
     @State private var showingCategoriesSheet = false
-    @State private var editingPrompt: SavedPrompt? = nil
+
+    private enum PromptEditorMode: Identifiable {
+        case create
+        case edit(SavedPrompt)
+        var id: String {
+            switch self {
+            case .create: return "create"
+            case .edit(let prompt): return prompt.id
+            }
+        }
+        var existingPrompt: SavedPrompt? {
+            if case .edit(let prompt) = self { return prompt }
+            return nil
+        }
+    }
+    @State private var editorMode: PromptEditorMode? = nil
 
     public init() {}
 
@@ -64,8 +78,7 @@ public struct SavedPromptsView: View {
                             .padding(.horizontal, 32)
 
                         Button {
-                            editingPrompt = nil
-                            showingEditor = true
+                            editorMode = .create
                         } label: {
                             Label("Nuevo Prompt", systemImage: "plus")
                                 .font(.subheadline.weight(.heavy))
@@ -93,8 +106,7 @@ public struct SavedPromptsView: View {
                                     Task { await viewModel.toggleFavorite(for: prompt) }
                                 },
                                 onEdit: {
-                                    editingPrompt = prompt
-                                    showingEditor = true
+                                    editorMode = .edit(prompt)
                                 },
                                 onTransfer: { targetOrg in
                                     Task { await viewModel.copyPrompt(prompt, toOrganization: targetOrg) }
@@ -180,8 +192,7 @@ public struct SavedPromptsView: View {
                         .accessibilityLabel("Gestionar categorías")
 
                         Button {
-                            editingPrompt = nil
-                            showingEditor = true
+                            editorMode = .create
                         } label: {
                             Image(systemName: "plus.circle.fill")
                                 .font(.title3)
@@ -194,15 +205,15 @@ public struct SavedPromptsView: View {
             .sheet(isPresented: $showingCategoriesSheet) {
                 ManagePromptCategoriesSheet(viewModel: viewModel)
             }
-            .sheet(isPresented: $showingEditor) {
+            .sheet(item: $editorMode) { mode in
                 PromptEditorSheet(
                     viewModel: viewModel,
-                    existing: editingPrompt,
+                    existing: mode.existingPrompt,
                     availableCategories: viewModel.allKnownCategories
                 ) { title, content, englishContent, model, category, tags in
                     Task {
                         await viewModel.savePrompt(
-                            existing: editingPrompt,
+                            existing: mode.existingPrompt,
                             title: title,
                             content: content,
                             englishContent: englishContent,
@@ -212,6 +223,7 @@ public struct SavedPromptsView: View {
                         )
                     }
                 }
+                .id(mode.id)
             }
             .sensoryFeedback(.success, trigger: viewModel.copyAlert)
             .alert("¡Prompt copiado!", isPresented: $viewModel.copyAlert) {
