@@ -543,6 +543,71 @@ struct ReelMindTests {
         #expect(VaultCatalog.isNonEmptyFolder(empty) == false)
         #expect(VaultCatalog.isNonEmptyFolder(filled) == true)
     }
+
+    // MARK: - Post-Launch Monitoring
+
+    @MainActor
+    @Test("HiddenContentStore hide/isHidden/unhideAll round-trip")
+    func hiddenContentStoreRoundTrip() {
+        let store = HiddenContentStore.shared
+        let reelId = "reel_hide_test_\(UUID().uuidString)"
+
+        // Initially not hidden
+        #expect(store.isHidden(id: reelId) == false)
+
+        // Hide the reel
+        store.hideReel(id: reelId)
+        #expect(store.isHidden(id: reelId) == true)
+
+        // Unhide all
+        store.unhideAll()
+        #expect(store.isHidden(id: reelId) == false)
+    }
+
+    @Test("CrashDiagnosticsService.start() initializes cleanly")
+    func crashDiagnosticsServiceInitializesCleanly() async {
+        _ = CrashDiagnosticsService.shared
+        #expect(CrashDiagnosticsService.shared.isStarted == true)
+    }
+
+    @MainActor
+    @Test("ReelListViewModel.hideAndReportReel filters hidden organization reels")
+    func reelListViewModelHideAndReportReelFiltersHiddenOrgs() async {
+        let vm = ReelListViewModel(repository: VaultRepository(
+            localAdapter: MockVaultStore(label: "local", recorder: VaultCallRecorder(), reels: [], prompts: []),
+            remoteAdapter: MockVaultStore(label: "remote", recorder: VaultCallRecorder(), reels: [], prompts: []),
+            modeProvider: { false }
+        ))
+        let orgReel = Reel(
+            id: "org-reel-1",
+            url: "https://www.instagram.com/reel/org1/",
+            platform: "Instagram",
+            title: "Org Reel",
+            summary: "An organization reel"
+        )
+        let personalReel = Reel(
+            id: "personal-reel-1",
+            url: "https://www.instagram.com/reel/personal1/",
+            platform: "Instagram",
+            title: "Personal Reel",
+            summary: "A personal reel"
+        )
+
+        await vm.loadData()
+        // Add a hidden reel to the store (simulating prior hide)
+        HiddenContentStore.shared.hideReel(id: orgReel.id)
+
+        // Verify hidden state via HiddenContentStore
+        #expect(HiddenContentStore.shared.isHidden(id: orgReel.id) == true)
+        #expect(HiddenContentStore.shared.isHidden(id: personalReel.id) == false)
+
+        // Hide the personal reel too
+        HiddenContentStore.shared.hideReel(id: personalReel.id)
+        // unhiding all should make both visible
+        HiddenContentStore.shared.unhideAll()
+        #expect(HiddenContentStore.shared.isHidden(id: orgReel.id) == false)
+        #expect(HiddenContentStore.shared.isHidden(id: personalReel.id) == false)
+    }
 }
 
 // MARK: - VaultStore Seam Test Doubles

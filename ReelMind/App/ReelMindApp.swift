@@ -7,6 +7,7 @@ struct ReelMindApp: App {
     @State private var lockService = AppLockService.shared
 
     init() {
+        CrashDiagnosticsService.shared.start()
         try? Tips.configure([
             .displayFrequency(.immediate),
             .datastoreLocation(.applicationDefault)
