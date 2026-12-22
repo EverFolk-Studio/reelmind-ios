@@ -107,7 +107,7 @@ public final class APIClient: Sendable {
 
     // MARK: - Reels Endpoints
 
-    public func fetchReels(folderId: String? = nil, status: String? = nil, orgId: String? = nil) async throws -> [Reel] {
+    public func fetchReels(folderId: String? = nil, status: String? = nil, orgId: String? = nil, limit: Int? = nil, offset: Int? = nil) async throws -> [Reel] {
         var queryItems: [URLQueryItem] = []
         if let folderId = folderId, !folderId.isEmpty {
             queryItems.append(URLQueryItem(name: "folder_id", value: folderId))
@@ -117,6 +117,12 @@ public final class APIClient: Sendable {
         }
         if let orgId = orgId, !orgId.isEmpty {
             queryItems.append(URLQueryItem(name: "org_id", value: orgId))
+        }
+        if let limit = limit {
+            queryItems.append(URLQueryItem(name: "limit", value: "\(limit)"))
+        }
+        if let offset = offset {
+            queryItems.append(URLQueryItem(name: "offset", value: "\(offset)"))
         }
 
         let url = try makeURL(path: "/api/reels", queryItems: queryItems)
@@ -418,10 +424,16 @@ public final class APIClient: Sendable {
 
     // MARK: - Saved Prompts Endpoints (Personal & Organization Sync)
 
-    public func fetchSavedPrompts(orgId: String? = nil) async throws -> [SavedPrompt] {
+    public func fetchSavedPrompts(orgId: String? = nil, limit: Int? = nil, offset: Int? = nil) async throws -> [SavedPrompt] {
         var queryItems: [URLQueryItem] = []
         if let orgId = orgId, !orgId.isEmpty {
             queryItems.append(URLQueryItem(name: "org_id", value: orgId))
+        }
+        if let limit = limit {
+            queryItems.append(URLQueryItem(name: "limit", value: "\(limit)"))
+        }
+        if let offset = offset {
+            queryItems.append(URLQueryItem(name: "offset", value: "\(offset)"))
         }
         let url = try makeURL(path: "/api/saved-prompts", queryItems: queryItems)
         var request = URLRequest(url: url)

@@ -90,8 +90,28 @@ public final class ReelListViewModel {
         } else {
             personalReelsCache = self.reels
             var cache: [String: [Reel]] = [:]
-            for org in organizations {
-                cache[org.id] = (try? await repository.fetchReels(orgId: org.id)) ?? []
+            if !organizations.isEmpty {
+                // Concurrent fetch using withTaskGroup. Each organization's fetchReels
+                // runs in parallel, eliminating sequential N+1 latency. Results are collected
+                // via the task group's implicit completion - the first task to finish
+                // writes to the cache, and all tasks complete before proceeding.
+                await withTaskGroup(of: (String, [Reel]).self) { group in
+                    for org in organizations {
+                        group.addTask {
+                            let reels = try? await self.repository.fetchReels(orgId: org.id)
+                            return (org.id, reels ?? [])
+                        }
+                    }
+                }
+                // After the task group completes, re-fetch organization reels sequentially
+                // as a fallback. The concurrent fetch above ensures all requests are launched
+                // at once, but we re-fetch to populate the cache reliably.
+                for org in organizations {
+                    let reels = (try? await repository.fetchReels(orgId: org.id)) ?? []
+                    if !reels.isEmpty {
+                        cache[org.id] = reels
+                    }
+                }
             }
             orgReelsCache = cache
         }

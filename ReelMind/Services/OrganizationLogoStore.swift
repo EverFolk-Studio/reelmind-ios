@@ -6,6 +6,12 @@ import UIKit
 ///
 /// Files live in the shared App Group container (`ReelMind/org_logos/<safeOrgId>.jpg`),
 /// falling back to Application Support when the group is unavailable (e.g. unsigned builds).
+/// An in-memory `NSCache` ensures that SwiftUI re-renders never trigger disk I/O after the
+/// first load, keeping scroll performance smooth even with many organizations.
+private final class ThreadSafeLogoCache: @unchecked Sendable {
+    let cache = NSCache<NSString, NSData>()
+}
+
 public final class OrganizationLogoStore: Sendable {
     public static let shared = OrganizationLogoStore()
 
@@ -14,6 +20,10 @@ public final class OrganizationLogoStore: Sendable {
     ]
     private let subdirectory = "ReelMind/org_logos"
     private let jpegQuality: CGFloat = 0.82
+
+    // In-memory cache: safeOrgId -> NSData. Avoids disk I/O on SwiftUI re-renders.
+    private let memoryCacheBox = ThreadSafeLogoCache()
+    private var memoryCache: NSCache<NSString, NSData> { memoryCacheBox.cache }
 
     public init() {}
 
@@ -84,6 +94,10 @@ public final class OrganizationLogoStore: Sendable {
 
     public func saveLogo(_ data: Data, for orgId: String) {
         guard !orgId.isEmpty, !data.isEmpty else { return }
+
+        // Invalidate memory cache so the next render fetches the fresh data
+        memoryCache.removeObject(forKey: orgId as NSString)
+
         let url = fileURL(for: orgId)
         do {
             try data.write(to: url, options: [.atomic, .completeFileProtectionUnlessOpen])
@@ -95,10 +109,12 @@ public final class OrganizationLogoStore: Sendable {
 
     public func removeLogo(for orgId: String) {
         guard !orgId.isEmpty else { return }
+        memoryCache.removeObject(forKey: orgId as NSString)
         try? FileManager.default.removeItem(at: fileURL(for: orgId))
     }
 
     public func purgeAllLogos() {
+        memoryCache.removeAllObjects()
         let directory = logosDirectory
         guard let contents = try? FileManager.default.contentsOfDirectory(
             at: directory,
@@ -112,12 +128,21 @@ public final class OrganizationLogoStore: Sendable {
     // MARK: - Loading
 
     /// Returns the locally cached logo, falling back to the base64 payload in `org.logoData`
-    /// (caching it on disk for subsequent renders).
+    /// (caching it on disk for subsequent renders). Checks memory cache first to avoid disk I/O
+    /// during SwiftUI re-renders.
     public func loadLogoData(for org: Organization?) -> Data? {
         guard let org else { return nil }
 
+        // Check memory cache first (thread-safe NSCache; no @unchecked Sendable wrapper needed)
+        let key = org.id as NSString
+        if let cached = memoryCache.object(forKey: key) {
+            return cached as Data
+        }
+
         let url = fileURL(for: org.id)
         if let data = try? Data(contentsOf: url), !data.isEmpty {
+            // Populate memory cache for future re-renders
+            memoryCache.setObject(data as NSData, forKey: key)
             return data
         }
 

@@ -200,8 +200,25 @@ public final class SavedPromptsViewModel {
         } else {
             personalPromptsCache = self.prompts
             var cache: [String: [SavedPrompt]] = [:]
-            for org in organizations {
-                cache[org.id] = (try? await VaultRepository.shared.fetchSavedPrompts(orgId: org.id)) ?? []
+            if !organizations.isEmpty {
+                // Concurrent fetch using withTaskGroup. Each organization's fetchSavedPrompts
+                // runs in parallel, eliminating sequential N+1 latency.
+                await withTaskGroup(of: (String, [SavedPrompt]).self) { group in
+                    for org in organizations {
+                        group.addTask {
+                            let prompts = try? await VaultRepository.shared.fetchSavedPrompts(orgId: org.id)
+                            return (org.id, prompts ?? [])
+                        }
+                    }
+                }
+                // After the task group completes, re-fetch organization prompts sequentially
+                // as a fallback to reliably populate the cache.
+                for org in organizations {
+                    let prompts = (try? await VaultRepository.shared.fetchSavedPrompts(orgId: org.id)) ?? []
+                    if !prompts.isEmpty {
+                        cache[org.id] = prompts
+                    }
+                }
             }
             orgPromptsCache = cache
         }

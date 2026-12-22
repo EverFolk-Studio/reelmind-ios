@@ -214,7 +214,7 @@ public final class VaultRepository: Sendable {
         KeychainService.shared.delete(key: "reelmind_api_token")
         KeychainService.shared.delete(key: "gemini_api_key")
 
-        OrganizationLogoStore.shared.purgeAllLogos()
+        await OrganizationLogoStore.shared.purgeAllLogos()
 
         let appGroupDefaults = UserDefaults.appGroup
         for key in ["reelmind_server_url", "reelmind_use_server_mode", "gemini_model", "reelmind_custom_tools", "saved_prompt_categories_personal"] {
