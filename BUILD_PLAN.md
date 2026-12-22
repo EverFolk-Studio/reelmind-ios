@@ -44,4 +44,5 @@
 - [x] Advanced `NSCache` eviction policies (count limits, memory pressure handling).
 - [x] MetricKit custom signpost integration at every `withTaskGroup` boundary.
 - [x] **Phase 2 Block 2: Automated Tests #3** — Added `@Test` cases for IngestionViewModel URL validation, PromptVaultViewModel `askVault` edge cases, and OrganizationLogoStore memory cache hit/invalidation.
+- [x] **Phase 2 Block 2: Story Screenshots / Storyboard** — Created `Docs/SCREENSHOT_STORYBOARD.md` with narrative of 4 screens; generated PNG renders in `/tmp/store_screenshots/` (430x932 @3x, modo oscuro minimalista).
 - [x] Phase 2 Block 1: Analytics #3, Feedback #4, Achievement Review Request #7 — all features implemented and tested.
