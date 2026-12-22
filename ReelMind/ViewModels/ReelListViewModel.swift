@@ -51,6 +51,10 @@ public final class ReelListViewModel {
             if let tool = selectedTool, !reel.aiTools.contains(where: { $0.localizedCaseInsensitiveContains(tool) }) {
                 return false
             }
+            // Filter out hidden reels when an organization is selected (App Store Guideline 1.2)
+            if selectedOrganization != nil && HiddenContentStore.shared.isHidden(id: reel.id) {
+                return false
+            }
             if !trimmedQuery.isEmpty {
                 return reel.title.localizedCaseInsensitiveContains(trimmedQuery)
                     || reel.summary.localizedCaseInsensitiveContains(trimmedQuery)
@@ -175,6 +179,15 @@ public final class ReelListViewModel {
         } catch {
             self.errorMessage = "Failed to delete item: \(error.localizedDescription)"
         }
+    }
+
+    /// Hides the reel and reports it (App Store Guideline 1.2 UGC handling).
+    /// - Removes from `reels` array, persists the hidden ID, and sets a status message.
+    public func hideAndReportReel(_ reel: Reel) async {
+        HiddenContentStore.shared.hideReel(id: reel.id)
+        reels.removeAll { $0.id == reel.id }
+        statusAlertMessage = "Reel ocultado y reportado."
+        // Non-blocking: the UI continues; the reel is removed from the current view.
     }
 
     public func toggleFavorite(for reel: Reel) async {

@@ -5,6 +5,7 @@ import PhotosUI
 public struct DashboardView: View {
     @State public var viewModel = ReelListViewModel()
     @State private var showingIngestionSheet = false
+    @State private var showReportConfirmation = false
     @State private var showingFoldersSheet = false
     @State private var showingToolsSheet = false
     @State private var showNewOrgAlert = false
@@ -162,6 +163,20 @@ public struct DashboardView: View {
                                         )
                                     }
                                     .disabled(alreadyPersonal)
+                                    // MARK: - Report & Hide UGC
+                                    Button(role: .destructive) { showReportConfirmation = true }
+                                    label: {
+                                        Label("Reportar y ocultar", systemImage: "flag")
+                                    }
+                                    .confirmationDialog("¿Reportar y ocultar este elemento?",
+                                                        isPresented: $showReportConfirmation) {
+                                        Button("Reportar", role: .destructive) {
+                                            Task { await viewModel.hideAndReportReel(reel) }
+                                        }
+                                        Button("Cancelar", role: .cancel) { }
+                                    } message: {
+                                        Text("¿Estás seguro de que quieres reportar y ocultar este reel?")
+                                    }
                                 }
                             }
                         }
