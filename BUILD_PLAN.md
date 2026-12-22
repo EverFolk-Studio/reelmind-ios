@@ -38,7 +38,8 @@
 
 ### Next Steps (Phase 2 Block 2+)
 
-- Pagination UX infinite scroll in ReelList and SavedPrompts lists.
-- Background fetch via `BGTaskScheduler` for `reels` and `prompts` when app is inactive.
-- Advanced `NSCache` eviction policies (count limits, memory pressure handling).
-- MetricKit custom signpost integration at every `withTaskGroup` boundary.
+- [x] Pagination UX infinite scroll in ReelList and SavedPrompts lists.
+- [x] Background fetch via `BGTaskScheduler` for `reels` and `prompts` when app is inactive.
+- [x] Advanced `NSCache` eviction policies (count limits, memory pressure handling).
+- [x] MetricKit custom signpost integration at every `withTaskGroup` boundary.
+- [x] **Phase 2 Block 2: Automated Tests #3** — Added `@Test` cases for IngestionViewModel URL validation, PromptVaultViewModel `askVault` edge cases, and OrganizationLogoStore memory cache hit/invalidation.

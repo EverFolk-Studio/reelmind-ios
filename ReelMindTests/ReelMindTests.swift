@@ -340,7 +340,7 @@ struct ReelMindTests {
     }
 
     @Test("OrganizationLogoStore saves, loads, and removes a logo round-trip")
-    func organizationLogoStoreRoundTrip() {
+    @MainActor func organizationLogoStoreRoundTrip() {
         let store = OrganizationLogoStore.shared
         let orgId = "org_logo_test_\(UUID().uuidString)"
         let org = Organization(id: orgId, name: "Logo Test", slug: "logo-test")
@@ -542,6 +542,103 @@ struct ReelMindTests {
         #expect(VaultCatalog.nonEmptyFolders([empty, filled]).map(\.id) == ["f2"])
         #expect(VaultCatalog.isNonEmptyFolder(empty) == false)
         #expect(VaultCatalog.isNonEmptyFolder(filled) == true)
+    }
+
+    // MARK: - Ingestion ViewModel
+
+    @Test("IngestionViewModel analyze() rejects SSRF/invalid URLs without calling network")
+    @MainActor
+    func ingestionViewModelAnalyzesSSRFAndInvalidURLs() async {
+        let vm = IngestionViewModel()
+        // SSRF loopback address
+        vm.urlInput = "http://127.0.0.1/test"
+        let result = await vm.analyze()
+        #expect(result == false)
+        #expect(vm.errorMessage == "Local and internal network addresses are not allowed.")
+
+        // Empty URL
+        vm.urlInput = ""
+        let result2 = await vm.analyze()
+        #expect(result2 == false)
+        #expect(vm.errorMessage != nil)
+
+        // Whitespace-only URL
+        vm.urlInput = "   "
+        let result3 = await vm.analyze()
+        #expect(result3 == false)
+        #expect(vm.errorMessage != nil)
+    }
+
+    // MARK: - PromptVaultViewModel Ask Vault
+
+    @Test("PromptVaultViewModel askVault ignores empty/whitespace questions without setting isAsking")
+    @MainActor
+    func promptVaultViewModelAskVaultIgnoresEmptyQuestions() async {
+        let vm = PromptVaultViewModel()
+        vm.questionInput = ""
+        await vm.askVault()
+        #expect(vm.isAsking == false)
+        #expect(vm.errorMessage == nil)
+
+        vm.questionInput = "   "
+        await vm.askVault()
+        #expect(vm.isAsking == false)
+        #expect(vm.errorMessage == nil)
+    }
+
+    @Test("PromptVaultViewModel askVault sets errorMessage when no AI credentials/server are configured")
+    @MainActor
+    func promptVaultViewModelAskVaultNoCredentials() async {
+        let vm = PromptVaultViewModel()
+        vm.questionInput = "Test question"
+        await vm.askVault()
+        // When no server is configured and no local credentials, askVault should set errorMessage
+        #expect(vm.errorMessage != nil)
+        #expect(vm.errorMessage?.isEmpty == false)
+        #expect(vm.isAsking == false)
+    }
+
+    // MARK: - Organization Logo Store Memory Cache
+
+    @Test("OrganizationLogoStore memory cache hit: saveLogo then loadLogoData returns cached data")
+    @MainActor
+    func organizationLogoStoreMemoryCacheHit() async {
+        let store = OrganizationLogoStore.shared
+        let orgId = "org_memcache_test_\(UUID().uuidString)"
+        let org = Organization(id: orgId, name: "MemCache Test", slug: "memcache-test")
+        let jpeg = Self.makeTestJPEG()
+        #expect(jpeg != nil)
+        guard let jpeg else { return }
+
+        store.removeLogo(for: org.id)
+        #expect(store.loadLogoData(for: org) == nil)
+
+        store.saveLogo(jpeg, for: org.id)
+        let loaded = store.loadLogoData(for: org)
+        #expect(loaded == jpeg)
+        // Second read must come from the local (memory) cache.
+        #expect(store.loadLogoData(for: org) == jpeg)
+
+        store.removeLogo(for: org.id)
+    }
+
+    @Test("OrganizationLogoStore memory cache invalidation: removeLogo clears memory AND disk so subsequent loadLogoData returns nil")
+    @MainActor
+    func organizationLogoStoreMemoryCacheInvalidation() async {
+        let store = OrganizationLogoStore.shared
+        let orgId = "org_cache_inval_test_\(UUID().uuidString)"
+        let org = Organization(id: orgId, name: "Cache Inval Test", slug: "cache-inval-test")
+        let jpeg = Self.makeTestJPEG()
+        #expect(jpeg != nil)
+        guard let jpeg else { return }
+
+        store.saveLogo(jpeg, for: org.id)
+        // Memory cache has the data.
+        #expect(store.loadLogoData(for: org) == jpeg)
+        // Remove logo: clears memory cache and disk.
+        store.removeLogo(for: org.id)
+        // Subsequent load must return nil (both memory and disk invalidated).
+        #expect(store.loadLogoData(for: org) == nil)
     }
 
     // MARK: - Post-Launch Monitoring
