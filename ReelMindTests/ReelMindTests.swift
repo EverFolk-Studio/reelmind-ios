@@ -3,6 +3,24 @@ import Testing
 import UIKit
 @testable import ReelMind
 
+// Mock provider for testing
+private final class MockAnalyticsProvider: AnalyticsProvider, @unchecked Sendable {
+    private let lock = NSLock()
+    private var events: [AnalyticsEvent] = []
+
+    var trackedEvents: [AnalyticsEvent] {
+        lock.lock()
+        defer { lock.unlock() }
+        return events
+    }
+
+    func track(event: AnalyticsEvent, metadata: [String: String]) {
+        lock.lock()
+        events.append(event)
+        lock.unlock()
+    }
+}
+
 @Suite("ReelMind Core & Security Tests")
 struct ReelMindTests {
     @Test("SettingsViewModel defaults to local standalone mode when key is unset")
@@ -642,6 +660,47 @@ struct ReelMindTests {
     }
 
     // MARK: - Post-Launch Monitoring
+
+    // MARK: - Analytics
+
+    @Test("AnalyticsService forwards events to an injected AnalyticsProvider mock")
+    func analyticsServiceForwardsEvents() {
+        let mockProvider = MockAnalyticsProvider()
+        let service = AnalyticsService(provider: mockProvider)
+
+        service.track(.reelIngested)
+        service.track(.promptSaved)
+
+        #expect(mockProvider.trackedEvents.contains(.reelIngested))
+        #expect(mockProvider.trackedEvents.contains(.promptSaved))
+    }
+
+    @Test("ReviewPromptService requires threshold milestones before returning true")
+    @MainActor
+    func reviewPromptServiceRequiresThreshold() {
+        let suiteName = "reelmind_test_\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let service = ReviewPromptService(userDefaults: defaults)
+        #expect(service.recordPositiveMilestone(threshold: 3, cooldownDays: 60) == false)
+        #expect(service.recordPositiveMilestone(threshold: 3, cooldownDays: 60) == false)
+        #expect(service.recordPositiveMilestone(threshold: 3, cooldownDays: 60) == true)
+    }
+
+    @Test("ReviewPromptService enforces cooldownDays")
+    @MainActor
+    func reviewPromptServiceEnforcesCooldown() {
+        let suiteName = "reelmind_test_\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let service = ReviewPromptService(userDefaults: defaults)
+        let now = Date()
+        #expect(service.recordPositiveMilestone(threshold: 1, cooldownDays: 30, now: now) == true)
+        #expect(service.recordPositiveMilestone(threshold: 1, cooldownDays: 30, now: now.addingTimeInterval(10 * 86400)) == false)
+        #expect(service.recordPositiveMilestone(threshold: 1, cooldownDays: 30, now: now.addingTimeInterval(31 * 86400)) == true)
+    }
 
     @MainActor
     @Test("HiddenContentStore hide/isHidden/unhideAll round-trip")

@@ -85,7 +85,7 @@ public struct SavedPromptsView: View {
                                 .foregroundStyle(NeoBrutalTheme.ink)
                                 .padding(.horizontal, 18)
                                 .padding(.vertical, 10)
-                                .neoBrutalCard(background: NeoBrutalTheme.lime, cornerRadius: 12, shadowOffset: 3)
+                                .neoBrutalCard(background: NeoBrutalTheme.lime, cornerRadius: 12)
                         }
                         .padding(.top, 4)
                     }
@@ -221,6 +221,7 @@ public struct SavedPromptsView: View {
                             category: category,
                             tagsText: tags
                         )
+                        AnalyticsService.shared.track(.promptSaved)
                     }
                 }
                 .id(mode.id)

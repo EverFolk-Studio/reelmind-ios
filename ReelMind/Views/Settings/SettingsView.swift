@@ -3,6 +3,7 @@ import UniformTypeIdentifiers
 
 public struct SettingsView: View {
     @State public var viewModel = SettingsViewModel()
+    @Environment(\.openURL) private var openURL
 
     public init() {}
 
@@ -332,6 +333,8 @@ public struct SettingsView: View {
                             Label("Contact & Support", systemImage: "envelope.fill")
                         }
                     }
+
+                    feedbackSectionButton
                 }
             }
             .tint(Color.accentColor)
@@ -433,6 +436,24 @@ public struct SettingsView: View {
             } message: {
                 Text("Se eliminarán permanentemente tus datos locales, credenciales del Keychain y, si estás conectado al servidor, tu cuenta en el servidor.")
             }
+        }
+    }
+
+    private var feedbackSectionButton: some View {
+        Button {
+            let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.9.9"
+            let buildVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"
+            let iosVersion = UIDevice.current.systemVersion
+            let supportEmail = (Bundle.main.object(forInfoDictionaryKey: "SUPPORT_EMAIL") as? String) ?? "support@example.com"
+            let subject = "ReelMind Feedback - v\(appVersion) (\(buildVersion))"
+            let body = "App: ReelMind \(appVersion) (\(buildVersion))\niOS: \(iosVersion)\n\nFeedback / Bug:\n"
+            let encodedSubject = subject.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
+            let encodedBody = body.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
+            if let mailtoURL = URL(string: "mailto:\(supportEmail)?subject=\(encodedSubject)&body=\(encodedBody)") {
+                openURL(mailtoURL)
+            }
+        } label: {
+            Label("Enviar Feedback / Reportar Fallo", systemImage: "bubble.left.and.exclamationmark.bubble.right")
         }
     }
 }

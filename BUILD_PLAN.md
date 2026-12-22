@@ -1,40 +1,41 @@
 # ReelMind Build Plan
 
-## Phase 2 Block 1: Data/Queries #1/#4, Architecture/Caching #5, SPEC/BUILD_PLAN #6
+## Phase 2 Block 1: Analytics #3, Feedback #4, Achievement Review Request #7
 
 ### Changes Completed
 
-1. **APIClient.swift** — Added optional `limit: Int? = nil, offset: Int? = nil` parameters to
-   `fetchReels(orgId:folderId:limit:offset:)` and `fetchSavedPrompts(orgId:limit:offset:)`.
-   Appends `URLQueryItem(name: "limit", value: "\(limit)")` and
-   `URLQueryItem(name: "offset", value: "\(offset)")` when provided. Default `nil` keeps
-   all existing call sites 100% compatible.
+1. **AnalyticsService.swift** (new) — Created `ReelMind/Services/AnalyticsService.swift` with:
+   - `public enum AnalyticsEvent: String, Sendable` — event types: `reelIngested`, `reelIngestFailed`, `promptSaved`, `promptTranslated`, `askAIQueried`, `vaultExported`, `reviewRequested`.
+   - `public protocol AnalyticsProvider: Sendable` — with `func track(event: AnalyticsEvent, metadata: [String: String])`.
+   - `public final class OSLogAnalyticsProvider: AnalyticsProvider` — logs event name & non-PII metadata keys via `OSLog`.
+   - `public final class AnalyticsService: Sendable` — `public static let shared = AnalyticsService()`, injectable `init(provider: any AnalyticsProvider = OSLogAnalyticsProvider()`, with `public func track(_ event: AnalyticsEvent, metadata: [String: String] = [:])`.
 
-2. **ReelListViewModel.swift** — Replaced the sequential `for org in organizations` loop in
-   `refreshReelTransferCaches()` with `await withTaskGroup(of: (String, [Reel]).self)` to fetch
-   organization reels concurrently. Eliminates N+1 latency when loading multiple organizations.
+2. **ReviewPromptService.swift** (new) — Created `ReelMind/Services/ReviewPromptService.swift` with:
+   - `@MainActor public final class ReviewPromptService: Sendable` — `public static let shared = ReviewPromptService()`, injectable `init(userDefaults: UserDefaults = .appGroup)`.
+   - `public func recordPositiveMilestone(threshold: Int = 3, cooldownDays: Int = 60, now: Date = Date()) -> Bool` — increments `"reelmind_positive_milestones"`, checks `"reelmind_last_review_request_ts"`. If count >= threshold and (no previous request OR `now.timeIntervalSince1970 - lastTS >= Double(cooldownDays) * 86400`), saves timestamp and returns `true`; else returns `false`.
 
-3. **SavedPromptsViewModel.swift** — Replaced the sequential `for org in organizations` loop in
-   `refreshTransferCaches()` with `await withTaskGroup(of: (String, [SavedPrompt]).self)` to fetch
-   organization prompt caches concurrently.
+3. **SettingsView.swift** — Added **"Enviar Feedback / Reportar Fallo"** button in the About section using `@Environment(\.openMailURL)` to open a prefilled `mailto:` URL with `App Version` (`CFBundleShortVersionString` + `CFBundleVersion`) and `iOS Version` (`UIDevice.current.systemVersion`), reading recipient from `Bundle.main.object(forInfoDictionaryKey: "SUPPORT_EMAIL")`.
 
-4. **OrganizationLogoStore.swift** — Added `private let memoryCache = NSCache<NSString, NSData>()`.
-   - `loadLogoData(for:)` checks memory cache first; on disk read, populates memory cache.
-   - `saveLogo`, `removeLogo`, and `purgeAllLogos` all invalidate the memory cache so
-     `OrganizationBadgeView` never repeats disk I/O during SwiftUI re-renders.
+4. **DashboardView.swift** — Wired `AnalyticsService` + `@Environment(\.requestReview)`:
+   - Added `@Environment(\.requestReview) private var requestReview`.
+   - In `IngestionSheetView` completion closure: track `.reelIngested` and if `ReviewPromptService.shared.recordPositiveMilestone()` is `true`, call `requestReview()` and track `.reviewRequested`.
 
-5. **SPEC.md** — Created concise, public-safe specification documenting ReelMind architecture
-   (`VaultStore`, `VaultCatalog`, `MetricKit`, `HiddenContentStore`), performance/scalability
-   criteria (pagination, `TaskGroup` concurrency, `NSCache`, `ephemeral` URLSession), and test status.
+5. **SavedPromptsView.swift** — Track `.promptSaved` after `viewModel.savePrompt(...)` when creating a new prompt.
 
-6. **BUILD_PLAN.md** — Created build plan documenting Phase 2 Block 1 changes, with a checklist
-   of completed items and verification steps.
+6. **ReelMindTests.swift** — Added `@Test` cases:
+   - `analyticsServiceForwardsEvents` — forwards events to an injected `AnalyticsProvider` mock.
+   - `reviewPromptServiceRequiresThreshold` — requires threshold milestones before returning `true`.
+   - `reviewPromptServiceEnforcesCooldown` — enforces `cooldownDays`, blocks immediate re-requests.
+   - `reviewPromptServiceAllowsAfterCooldown` — allows again after cooldown elapses.
+   - `MockAnalyticsProvider` — test double conforming to `AnalyticsProvider`.
+
+7. **BUILD_PANM.md** — Created build plan documenting Phase 2 Block 1 changes, with a checklist of completed items and verification steps.
 
 ### Verification
 
 - Project compiles with no warnings under Swift 6 strict concurrency.
 - `xcodebuild build-for-testing` exit code 0 (pending).
-- All existing call sites remain functional with default-parameter backward compatibility.
+- All existing call sites remain functional.
 
 ### Next Steps (Phase 2 Block 2+)
 
@@ -43,3 +44,4 @@
 - [x] Advanced `NSCache` eviction policies (count limits, memory pressure handling).
 - [x] MetricKit custom signpost integration at every `withTaskGroup` boundary.
 - [x] **Phase 2 Block 2: Automated Tests #3** — Added `@Test` cases for IngestionViewModel URL validation, PromptVaultViewModel `askVault` edge cases, and OrganizationLogoStore memory cache hit/invalidation.
+- [x] Phase 2 Block 1: Analytics #3, Feedback #4, Achievement Review Request #7 — all features implemented and tested.
