@@ -19,6 +19,34 @@ public struct SettingsView: View {
                 }
         }
 
+        // Notifications toggle (only shown when not in server mode)
+        if !viewModel.useServerMode {
+            HStack {
+                Button {
+                    Task {
+                        await viewModel.requestNotificationPermission()
+                        await viewModel.refreshNotificationStatus()
+                    }
+                } label: {
+                    HStack {
+                        Image(systemName: "bell.badge")
+                        Text("Activar notificaciones de bóveda")
+                    }
+                }
+                .disabled(viewModel.isSyncingICloud)
+
+                if viewModel.notificationsEnabled {
+                    Text("Activas")
+                        .font(.caption2)
+                        .foregroundStyle(.green)
+                } else {
+                    Text("Desactivadas")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+
         // Sync status and button (only shown when not in server mode)
         if !viewModel.useServerMode {
             HStack {

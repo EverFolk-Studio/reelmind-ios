@@ -95,10 +95,32 @@ public actor CloudKitSharingService {
         return (share, container)
     }
 
+    // MARK: - CloudKit Shared Database Subscriptions
+
+    public func ensureSharedDatabaseSubscription() async {
+        do {
+            let subscription = CKDatabaseSubscription(subscriptionID: "reelmind-shared-db-changes")
+            let notificationInfo = CKSubscription.NotificationInfo()
+            notificationInfo.shouldSendContentAvailable = true
+            subscription.notificationInfo = notificationInfo
+
+            let sharedDatabase = container.sharedCloudDatabase
+            _ = try await sharedDatabase.modifySubscriptions(saving: [subscription], deleting: [])
+
+            logger.debug("Shared CloudKit subscription ensured: reelmind-shared-db-changes")
+        } catch {
+            // Ignore error if subscription already exists or iCloud not available
+            logger.debug("CloudKit shared subscription note: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
     // MARK: - Accept Share
 
     public func acceptShare(metadata: CKShare.Metadata) async throws -> Organization? {
-        // 1) Llama try await container.accept(metadata)
+        // 1) Ensure shared database subscription for push notifications
+        await ensureSharedDatabaseSubscription()
+
+        // 2) Llama try await container.accept(metadata)
         _ = try await container.accept(metadata)
 
         // 2) Sincroniza esa zona desde container.sharedCloudDatabase
@@ -146,6 +168,9 @@ public actor CloudKitSharingService {
     // MARK: - Sync Shared Zones
 
     public func syncSharedZones() async {
+        // Ensure shared database subscription for push notifications
+        await ensureSharedDatabaseSubscription()
+
         let sharedDatabase = container.sharedCloudDatabase
         do {
             let zones = try await sharedDatabase.allRecordZones()

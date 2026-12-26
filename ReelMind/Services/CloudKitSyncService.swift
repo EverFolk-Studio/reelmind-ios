@@ -95,6 +95,9 @@ public actor CloudKitSyncService {
                 return .accountUnavailable
             }
 
+            // Ensure push notification subscription for private database changes
+            await ensureDatabaseSubscription()
+
             syncStatus = .syncing
             let database = container.privateCloudDatabase
             try await ensureZoneExists(in: database)
@@ -110,6 +113,29 @@ public actor CloudKitSyncService {
             let result = CloudKitSyncStatus.error(error.localizedDescription)
             syncStatus = result
             return result
+        }
+    }
+
+    // MARK: - CloudKit Database Subscriptions
+
+    public func ensureDatabaseSubscription() async {
+        guard syncEnabledFlag else { return }
+        do {
+            let status = try await container.accountStatus()
+            guard status == .available else { return }
+
+            let subscription = CKDatabaseSubscription(subscriptionID: "reelmind-private-db-changes")
+            let notificationInfo = CKSubscription.NotificationInfo()
+            notificationInfo.shouldSendContentAvailable = true
+            subscription.notificationInfo = notificationInfo
+
+            let database = container.privateCloudDatabase
+            _ = try await database.modifySubscriptions(saving: [subscription], deleting: [])
+
+            logger.debug("Private CloudKit subscription ensured: reelmind-private-db-changes")
+        } catch {
+            // Ignore error if subscription already exists or iCloud not available
+            logger.debug("CloudKit subscription note: \(error.localizedDescription, privacy: .public)")
         }
     }
 

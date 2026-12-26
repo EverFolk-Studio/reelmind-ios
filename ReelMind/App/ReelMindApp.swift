@@ -1,5 +1,6 @@
 import CloudKit
 import SwiftUI
+import UserNotifications
 import TipKit
 
 // MARK: - App Delegate for CloudKit Share handling
@@ -14,6 +15,39 @@ final class ReelMindAppDelegate: NSObject, UIApplicationDelegate {
         let config = UISceneConfiguration(name: "Default Configuration", sessionRole: connectingSceneSession.role)
         config.delegateClass = ReelMindSceneDelegate.self
         return config
+    }
+
+    func application(
+        _ application: UIApplication,
+        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
+    ) -> Bool {
+        application.registerForRemoteNotifications()
+        return true
+    }
+
+    func application(
+        _ application: UIApplication,
+        didReceiveRemoteNotification userInfo: [AnyHashable: Any],
+        fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void
+    ) {
+        // Check if the notification is from CloudKit
+        if CKNotification(fromRemoteNotificationDictionary: userInfo) != nil {
+            // CloudKit push notification received
+            Task {
+                await CloudKitSyncService.shared.syncNow()
+                await CloudKitSharingService.shared.syncSharedZones()
+                await MainActor.run {
+                    NotificationCenter.default.post(
+                        name: NSNotification.Name("ReelMindCloudKitShareAccepted"),
+                        object: nil
+                    )
+                }
+                completionHandler(.newData)
+            }
+        } else {
+            // Not a CloudKit notification
+            completionHandler(.noData)
+        }
     }
 
     func application(

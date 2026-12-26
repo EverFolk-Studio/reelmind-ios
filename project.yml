@@ -69,7 +69,7 @@ targets:
     type: bundle.unit-test
     platform: iOS
     sources:
-      - ReelMindTests
+      - ReelMindTests/ReelMindTests.swift
     dependencies:
       - target: ReelMind
     settings:

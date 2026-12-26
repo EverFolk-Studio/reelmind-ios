@@ -32,7 +32,9 @@
 		4DAE8A82907801D32BA499DD /* CrashDiagnosticsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5038FD2E1C9A349D9A9F77F7 /* CrashDiagnosticsService.swift */; };
 		4E8309BF7A8E342092F20C3D /* ReelListViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FDB902C4817E2A3F3F0668F /* ReelListViewModel.swift */; };
 		4FBC57141A27009B74659348 /* PromptVariation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89C1E347AAA17F3F082C6FA0 /* PromptVariation.swift */; };
+		55337159F54B3D4659910CC2 /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D738232A635EF6972245C363 /* NotificationService.swift */; };
 		57C6D33A403D939AD69BD4FC /* ToolCatalogStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21E3E40800C21795EAD27504 /* ToolCatalogStore.swift */; };
+		584E5D70306529735120A274 /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D738232A635EF6972245C363 /* NotificationService.swift */; };
 		58CE9B112005118EC1E6369F /* PromptsSectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EB18E559BF21E26E5EDE4BA /* PromptsSectionView.swift */; };
 		5C436F69B2D5DB0456CD67C9 /* CloudKitShareSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91CD985F53175E8682CC8CCC /* CloudKitShareSheet.swift */; };
 		5DCCE912B504C7B5BEACF226 /* HiddenContentStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC505021A231D4391B1C11E1 /* HiddenContentStore.swift */; };
@@ -188,6 +190,7 @@
 		C8B10C16A0691B2B8C73B75B /* ReelMindApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReelMindApp.swift; sourceTree = "<group>"; };
 		CBF594858F29B2112117D97B /* FolderFilterBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderFilterBar.swift; sourceTree = "<group>"; };
 		D6E891BEB04A8222FD14519F /* ReelCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReelCardView.swift; sourceTree = "<group>"; };
+		D738232A635EF6972245C363 /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
 		D763CA34D6BC42ECDE03975F /* VaultCitation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultCitation.swift; sourceTree = "<group>"; };
 		D8B3982BB784562FC417EB1F /* PromptFilterBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PromptFilterBar.swift; sourceTree = "<group>"; };
 		DA1BF0C3D15EC53CF62C7092 /* ToolFilterBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolFilterBar.swift; sourceTree = "<group>"; };
@@ -237,6 +240,7 @@
 				EC505021A231D4391B1C11E1 /* HiddenContentStore.swift */,
 				B448A752FB0035F206432D6F /* KeychainService.swift */,
 				6A204BB9EA56AF8E498661E6 /* LocalVaultService.swift */,
+				D738232A635EF6972245C363 /* NotificationService.swift */,
 				9447D545C7960755DFF73379 /* OrganizationLogoStore.swift */,
 				FD6C7318DD2145AD5749F326 /* ReelMindError.swift */,
 				5CDCC6EB4B487DFA88880CA8 /* ReviewPromptService.swift */,
@@ -574,6 +578,7 @@
 				5DCCE912B504C7B5BEACF226 /* HiddenContentStore.swift in Sources */,
 				933D7BC70FEABBB93A2B8B50 /* KeychainService.swift in Sources */,
 				35EF8D86A82A9430F1D97628 /* LocalVaultService.swift in Sources */,
+				584E5D70306529735120A274 /* NotificationService.swift in Sources */,
 				26F5D84CE30B88B49D57D35B /* Organization.swift in Sources */,
 				A8EF20EEF4BB2A957F3373D8 /* OrganizationLogoStore.swift in Sources */,
 				75DB2A9454540EB4D92B9F6C /* PromptVariation.swift in Sources */,
@@ -620,6 +625,7 @@
 				FAA7F0CC3AA6B37C1CDFD989 /* ManageReelFoldersSheet.swift in Sources */,
 				1D25E9C771C30C39602F6A1A /* ManageReelToolsSheet.swift in Sources */,
 				D171F43A35D61AB9EC3B5142 /* NeoBrutalismTheme.swift in Sources */,
+				55337159F54B3D4659910CC2 /* NotificationService.swift in Sources */,
 				B74FE61EF7236700CAD650C0 /* Organization.swift in Sources */,
 				C5485D67F3784B92E619DE3C /* OrganizationBadgeView.swift in Sources */,
 				0DACB6FAF5BA2E82F5DA70EC /* OrganizationLogoStore.swift in Sources */,

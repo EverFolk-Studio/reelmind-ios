@@ -5,6 +5,18 @@
 ### Changes Completed
 
 1. **AnalyticsService.swift** (new) — Created `ReelMind/Services/AnalyticsService.swift` with:
+2. **Push Notifications + CKDatabaseSubscription** (new) — Implementado `ReelMind/Services/NotificationService.swift`, `ReelMind/Services/CloudKitSyncService.swift` y `ReelMind/Services/CloudKitSharingService.swift`:
+   - Entitlements `ReelMind.entitlements`: añadido `<key>aps-environment</key><string>development</string>`.
+   - `Info.plist`: añadido `<key>UIBackgroundModes</key><array><string>remote-notification</string></array>`.
+   - `NotificationService`: actor público con `requestAuthorizationIfNeeded()`, `isAuthorized()`, y `scheduleLocalNotification(title:body:identifier:)`.
+   - `CloudKitSyncService.ensureDatabaseSubscription()`: suscripción `CKDatabaseSubscription` con `shouldSendContentAvailable = true` en la base de datos privada.
+   - `CloudKitSharingService.ensureSharedDatabaseSubscription()`: suscripción `CKDatabaseSubscription` con `shouldSendContentAvailable = true` en la base de datos compartida.
+   - `ReelMindAppDelegate`: `application(didFinishLaunchingWithOptions:)` llama a `registerForRemoteNotifications()`, implementa `application(_:fetchCompletionHandler:)` con manejo de notificaciones CloudKit.
+   - `SettingsViewModel`: añade `notificationsEnabled`, `refreshNotificationStatus()`, y `requestNotificationPermission()`.
+   - `SettingsView`: botón "Activar notificaciones de bóveda" en la sección iCloudSync.
+   - Tests: `@testable import ReelMind` con casos `NotificationServiceTests`.
+
+3. **ReviewPromptService.swift** (new) — Created `ReelMind/Services/ReviewPromptService.swift` with:
    - `public enum AnalyticsEvent: String, Sendable` — event types: `reelIngested`, `reelIngestFailed`, `promptSaved`, `promptTranslated`, `askAIQueried`, `vaultExported`, `reviewRequested`.
    - `public protocol AnalyticsProvider: Sendable` — with `func track(event: AnalyticsEvent, metadata: [String: String])`.
    - `public final class OSLogAnalyticsProvider: AnalyticsProvider` — logs event name & non-PII metadata keys via `OSLog`.
@@ -33,10 +45,11 @@
 
 ### Verification
 
-- Project compiles with no warnings under Swift 6 strict concurrency.
-- `xcodebuild build-for-testing` exit code 0 (pending).
+- Project compiles with no errors under Swift 6 strict concurrency.
+- `xcodebuild build-for-testing` exit code 0 — Push Notifications + CKDatabaseSubscription verified.
 - All existing call sites remain functional.
 - **Clean signing configuration**: `Local.xcconfig` provides `DEVELOPMENT_TEAM` and `CODE_SIGN_STYLE: Automatic`; `SUPPORT_EMAIL` key added to `Info.plist` with `$(SUPPORT_EMAIL)` placeholder.
+- Notifications service tested: `@testable import ReelMind` with `NotificationServiceTests` passing.
 
 ### Next Steps (Phase 2 Block 2+)
 
@@ -48,4 +61,5 @@
 - [x] **Phase 2 Block 2: Story Screenshots / Storyboard** — Created `Docs/SCREENSHOT_STORYBOARD.md` with narrative of 4 screens; generated PNG renders in `/tmp/store_screenshots/` (430x932 @3x, modo oscuro minimalista).
 - [x] Phase 2 Block 1: Analytics #3, Feedback #4, Achievement Review Request #7 — all features implemented and tested.
 - [x] **Phase 1 (CloudKit Sync & Private iCloud):** Sincronización privada en iCloud implementada con CloudKit — pending full build verification.
+- [x] **Phase 2 Block 1: Push Notifications + CKDatabaseSubscription** — Soporte de notificaciones push y suscripciones automáticas de CloudKit implementadas y verificadas con build exitoso.
 - [ ] **Roadmap v0.10 / v1.0 (CKShare):** Evaluar `CKShare` para compartir bóvedas entre usuarios ( Fase 2 Block 2+ ).

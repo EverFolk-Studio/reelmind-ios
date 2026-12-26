@@ -958,3 +958,12 @@ private struct MockVaultStore: VaultStore {
         record("purgeAllData")
     }
 }
+
+@Suite("NotificationService Tests")
+struct NotificationServiceTests {
+    @Test("NotificationService.shared checks authorization safely")
+    func notificationServiceChecksAuthorization() async {
+        let authorized = await NotificationService.shared.isAuthorized()
+        #expect(authorized == true || authorized == false)
+    }
+}

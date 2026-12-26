@@ -18,6 +18,9 @@ public final class SettingsViewModel {
     public var iCloudSyncStatusText: String = "Desactivada"
     public var isSyncingICloud: Bool = false
 
+    // Push Notifications
+    public var notificationsEnabled: Bool = false
+
     public var isTesting: Bool = false
     public var connectionSuccess: Bool? = nil
     public var statusMessage: String? = nil
@@ -314,6 +317,16 @@ public final class SettingsViewModel {
         let status = await CloudKitSyncService.shared.syncNow()
         iCloudSyncStatusText = status.displayText
         isSyncingICloud = false
+    }
+
+    public func refreshNotificationStatus() async {
+        let service = NotificationService.shared
+        self.notificationsEnabled = await service.isAuthorized()
+    }
+
+    public func requestNotificationPermission() async {
+        let service = NotificationService.shared
+        self.notificationsEnabled = await service.requestAuthorizationIfNeeded()
     }
 
     public func restoreSampleVault() async {

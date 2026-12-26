@@ -33,6 +33,10 @@
 	</dict>
 	<key>NSFaceIDUsageDescription</key>
 	<string>ReelMind uses Face ID to securely lock and protect your AI vault and prompts.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
