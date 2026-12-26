@@ -36,6 +36,7 @@
 - Project compiles with no warnings under Swift 6 strict concurrency.
 - `xcodebuild build-for-testing` exit code 0 (pending).
 - All existing call sites remain functional.
+- **Clean signing configuration**: `Local.xcconfig` provides `DEVELOPMENT_TEAM` and `CODE_SIGN_STYLE: Automatic`; `SUPPORT_EMAIL` key added to `Info.plist` with `$(SUPPORT_EMAIL)` placeholder.
 
 ### Next Steps (Phase 2 Block 2+)
 
