@@ -49,6 +49,20 @@
                ReferencedContainer = "container:ReelMind.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "YES"
+            buildForProfiling = "YES"
+            buildForArchiving = "YES"
+            buildForAnalyzing = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "978F9F578BB021C2C5442FEF"
+               BuildableName = "ReelMindWidget.appex"
+               BlueprintName = "ReelMindWidget"
+               ReferencedContainer = "container:ReelMind.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>
       </BuildActionEntries>
    </BuildAction>
    <TestAction

@@ -65,6 +65,25 @@ targets:
         CODE_SIGN_ENTITLEMENTS: ReelMindShare/ReelMindShare.entitlements
         CODE_SIGN_STYLE: Automatic
 
+  ReelMindWidget:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: ReelMindWidget
+        excludes:
+          - "Info.plist"
+          - "ReelMindWidget.entitlements"
+      - path: ReelMind/Models
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: es.everfolkstudio.ReelMind.widget
+        PRODUCT_NAME: ReelMindWidget
+        INFOPLIST_FILE: ReelMindWidget/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_ENTITLEMENTS: ReelMindWidget/ReelMindWidget.entitlements
+        CODE_SIGN_STYLE: Automatic
+
   ReelMindTests:
     type: bundle.unit-test
     platform: iOS
@@ -72,6 +91,7 @@ targets:
       - ReelMindTests/ReelMindTests.swift
     dependencies:
       - target: ReelMind
+      - target: ReelMindWidget
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: es.everfolkstudio.ReelMind.tests
@@ -84,6 +104,7 @@ schemes:
       targets:
         ReelMind: all
         ReelMindShare: all
+        ReelMindWidget: all
         ReelMindTests: [test]
     run:
       config: Debug

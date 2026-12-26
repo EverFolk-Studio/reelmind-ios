@@ -62,4 +62,18 @@
 - [x] Phase 2 Block 1: Analytics #3, Feedback #4, Achievement Review Request #7 — all features implemented and tested.
 - [x] **Phase 1 (CloudKit Sync & Private iCloud):** Sincronización privada en iCloud implementada con CloudKit — pending full build verification.
 - [x] **Phase 2 Block 1: Push Notifications + CKDatabaseSubscription** — Soporte de notificaciones push y suscripciones automáticas de CloudKit implementadas y verificadas con build exitoso.
-- [ ] **Roadmap v0.10 / v1.0 (CKShare):** Evaluar `CKShare` para compartir bóvedas entre usuarios ( Fase 2 Block 2+ ).
+- [x] **Phase 2 Block 2: WidgetKit + AppIntents** — Created `ReelMindWidget` extension con `ReelMindSummaryWidget` y `ReelMindPromptWidget`, soportando `.systemSmall`, `.systemMedium`, `.accessoryCircular`, `.accessoryRectangular`. Added `CopyPromptIntent` para copiar prompts al portapapeles. Configurado deep linking `reelmind://` y recarga automática de timelines.
+
+### Build Plan Annotations
+
+- **ReelMindWidget target** añadido a `project.yml` (`type: app-extension`, `platform: iOS`, `deploymentTarget: "17.0"`) con:
+  - `ReelMindWidget/Info.plist`: CFBundleShortVersionString `0.9.10`, CFBundleVersion `46`, NSExtensionPointIdentifier `com.apple.widgetkit-extension`
+  - `ReelMindWidget/ReelMindWidget.entitlements`: `com.apple.security.application-groups` -> `["group.es.everfolkstudio.ReelMind"]`
+  - `ReelMindWidget/WidgetVaultReader.swift`: lector de snapshots desde container de App Group
+  - `ReelMindWidget/ReelMindWidget.swift`: widgets interactivos con AppIntents y `CopyPromptIntent`
+- **URL types** añadidas a `ReelMind/App/Info.plist`: `CFBundleURLSchemes: ["reelmind"]`
+- **`.onOpenURL`** en `ReelMind/Views/MainTabView.swift`: mapeo `url.host` a selección de pestañas (`vault`→0, `studio`→1, `ask`→2, `settings`→3, `prompts`→4)
+- **`WidgetCenter.shared.reloadAllTimelines()`** en `ReelMind/Services/LocalVaultService.swift`: tras `saveReels` y `savePrompts` (`#if canImport(WidgetKit)`)
+- **Dependencies**: `- target: ReelMindWidget` añadido a `targets.ReelMind.dependencies` y `ReelMindWidget: all` en `schemes.ReelMind.build.targets`
+
+### Verification Evaluar `CKShare` para compartir bóvedas entre usuarios ( Fase 2 Block 2+ ).

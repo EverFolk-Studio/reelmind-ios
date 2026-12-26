@@ -14,8 +14,11 @@
 		0942CBBEF788930008465EE6 /* SavedPromptsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5709C24C1339476FB584CC3F /* SavedPromptsView.swift */; };
 		0DACB6FAF5BA2E82F5DA70EC /* OrganizationLogoStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9447D545C7960755DFF73379 /* OrganizationLogoStore.swift */; };
 		144EEEBEFB71DB5C9E4D2793 /* PromptFilterBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8B3982BB784562FC417EB1F /* PromptFilterBar.swift */; };
+		14872E101F39E7B70FC60655 /* Reel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B04E00B43747EAC64E94087 /* Reel.swift */; };
+		17E3565AAA87FE465B155F2F /* ReelMindWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71D6A9A7E98D11B23E9E41A /* ReelMindWidget.swift */; };
 		1D25E9C771C30C39602F6A1A /* ManageReelToolsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20355F3AFDD06D5A8368534E /* ManageReelToolsSheet.swift */; };
 		1FD402AED13AB8CF6023D0A8 /* ReelDetailViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAB69FA7E6FF5A205C0847BC /* ReelDetailViewModel.swift */; };
+		21BAD9538646A648548AB253 /* Organization.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C83CCEA210FEEF39FA032D8 /* Organization.swift */; };
 		26F5D84CE30B88B49D57D35B /* Organization.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C83CCEA210FEEF39FA032D8 /* Organization.swift */; };
 		29135C082B518D5408D4B0A6 /* AppLockView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DECC11B268B7680EF6D67DB /* AppLockView.swift */; };
 		2EC3B909763B0C1FE6140276 /* IngestionViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B1309F78AD30D79BAED04C0 /* IngestionViewModel.swift */; };
@@ -66,13 +69,16 @@
 		9643119C21B188F2A7AA1B0A /* LocalVaultService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A204BB9EA56AF8E498661E6 /* LocalVaultService.swift */; };
 		96F7426A0AA8095699252480 /* IngestionSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A8B09BF3CDFB85AC258ED4F /* IngestionSheetView.swift */; };
 		99F08A55452FD3709E890EC7 /* VaultRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E731E0677D99EF801D59631 /* VaultRepository.swift */; };
+		9EDCC4D335FFFC6BF46428BE /* PromptVariation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89C1E347AAA17F3F082C6FA0 /* PromptVariation.swift */; };
 		9F56E2E59B00E58D94BD597C /* ReelMindApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8B10C16A0691B2B8C73B75B /* ReelMindApp.swift */; };
+		9FF61F30C0A43693C016DECD /* Folder.swift in Sources */ = {isa = PBXBuildFile; fileRef = A16B291A9B3F96628D400C7F /* Folder.swift */; };
 		A6BC5B288D80861D64C82AC8 /* SavedPrompt.swift in Sources */ = {isa = PBXBuildFile; fileRef = E23795DCE19DCA1CCDC7A15A /* SavedPrompt.swift */; };
 		A8EF20EEF4BB2A957F3373D8 /* OrganizationLogoStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9447D545C7960755DFF73379 /* OrganizationLogoStore.swift */; };
 		AAC6F49E473671C34011178A /* ReelDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C17D315D0EBEA1DF246255F1 /* ReelDetailView.swift */; };
 		AC92216C82135D6A6EC48040 /* GeminiService.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEFA16C301AA1291B0BC58FB /* GeminiService.swift */; };
 		ADB5707C72F4118EA4769755 /* ManagePromptCategoriesSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4D12DF19555D45A933D4890 /* ManagePromptCategoriesSheet.swift */; };
 		B0BDB1CEDE24F3A2B18FE662 /* PromptVaultViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA564E096A5FB52FD9339D41 /* PromptVaultViewModel.swift */; };
+		B14A805D262899E0ACEE56C3 /* SavedPrompt.swift in Sources */ = {isa = PBXBuildFile; fileRef = E23795DCE19DCA1CCDC7A15A /* SavedPrompt.swift */; };
 		B22ECD5296949D04761F8BED /* ReelMindError.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD6C7318DD2145AD5749F326 /* ReelMindError.swift */; };
 		B419761E5D99D6004191E02A /* GeminiService.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEFA16C301AA1291B0BC58FB /* GeminiService.swift */; };
 		B74FE61EF7236700CAD650C0 /* Organization.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C83CCEA210FEEF39FA032D8 /* Organization.swift */; };
@@ -89,6 +95,7 @@
 		D372948ECEE3C0F6180E8FD9 /* PlatformIconView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54347D066E4D223387BCE8E8 /* PlatformIconView.swift */; };
 		DD157C5BCF19427E7CC8A026 /* CloudKitSyncService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64CE6EC88FF8EA87FABD7863 /* CloudKitSyncService.swift */; };
 		DD371D194ECA9386F7EB7D09 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25E6ECCB3F3E1F83A845D026 /* ShareViewController.swift */; };
+		DE7AA62AAF863F75853B6DAC /* WidgetVaultReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3C8B2F1A06F273A1BD29C78 /* WidgetVaultReader.swift */; };
 		E128A31C13CA51ADB96B11A4 /* CloudKitSharingService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14537B02BC2483FAECC37EA4 /* CloudKitSharingService.swift */; };
 		E4B9B1120F294529968BFC6C /* HiddenContentStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC505021A231D4391B1C11E1 /* HiddenContentStore.swift */; };
 		E6D69AEB4D41FE38578BADBD /* ReelMindTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C712814689736512D3E25C8 /* ReelMindTests.swift */; };
@@ -96,9 +103,11 @@
 		F188603C50B491DD6FD3C48E /* SettingsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F57184DD4C0457E1A402E9A /* SettingsViewModel.swift */; };
 		F1D709C68FBAD5EE4E6C888C /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = BC27D87948011DF9B7641676 /* PrivacyInfo.xcprivacy */; };
 		F2D68D525432A2FC8A79CF0C /* SecurityAuditLogger.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EA93686958C4E652895EA2F /* SecurityAuditLogger.swift */; };
+		F348A6F29C2E802D6CD13D82 /* VaultCitation.swift in Sources */ = {isa = PBXBuildFile; fileRef = D763CA34D6BC42ECDE03975F /* VaultCitation.swift */; };
 		F543A45C4157C59C7B6613FE /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = C01CB16D07F63E26A7D02636 /* Localizable.xcstrings */; };
 		F9EBC2C9EE1E5EC06E023C3F /* ReelCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6E891BEB04A8222FD14519F /* ReelCardView.swift */; };
 		FAA7F0CC3AA6B37C1CDFD989 /* ManageReelFoldersSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B50CCDFC980C915D291825F /* ManageReelFoldersSheet.swift */; };
+		FAD09F54F24F91F30364F07E /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5743F77523A578756A34D48C /* AppSettings.swift */; };
 		FBF32D10028F98532033599C /* VaultCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE8F874DD7F0C4F567D568A7 /* VaultCatalog.swift */; };
 /* End PBXBuildFile section */
 
@@ -116,6 +125,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = BE981ACF779C98D8F70EB31C;
 			remoteInfo = ReelMind;
+		};
+		89FFBA0AAE3D6E2BBB1EB6E8 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 9E434F2379443EB20CB714C7 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 978F9F578BB021C2C5442FEF;
+			remoteInfo = ReelMindWidget;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -167,6 +183,7 @@
 		89C1E347AAA17F3F082C6FA0 /* PromptVariation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PromptVariation.swift; sourceTree = "<group>"; };
 		8C712814689736512D3E25C8 /* ReelMindTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReelMindTests.swift; sourceTree = "<group>"; };
 		8E731E0677D99EF801D59631 /* VaultRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultRepository.swift; sourceTree = "<group>"; };
+		9108ACE8BD91AE0F331FFCBE /* ReelMindWidget.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = ReelMindWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		91886C53D417ACB6F9528DA5 /* ShareExtensionTip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareExtensionTip.swift; sourceTree = "<group>"; };
 		91CD985F53175E8682CC8CCC /* CloudKitShareSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudKitShareSheet.swift; sourceTree = "<group>"; };
 		929804D44F13BAB2786D4E7C /* StepsSectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StepsSectionView.swift; sourceTree = "<group>"; };
@@ -175,6 +192,8 @@
 		9DECC11B268B7680EF6D67DB /* AppLockView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLockView.swift; sourceTree = "<group>"; };
 		A16B291A9B3F96628D400C7F /* Folder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Folder.swift; sourceTree = "<group>"; };
 		A1F0B71A666CC9A48762C422 /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
+		A3C8B2F1A06F273A1BD29C78 /* WidgetVaultReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetVaultReader.swift; sourceTree = "<group>"; };
+		A71D6A9A7E98D11B23E9E41A /* ReelMindWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReelMindWidget.swift; sourceTree = "<group>"; };
 		AAD331628526947D1B911307 /* VaultStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultStore.swift; sourceTree = "<group>"; };
 		AD1CCC8B855287706183A946 /* ReelMind.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = ReelMind.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		AE8F874DD7F0C4F567D568A7 /* VaultCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultCatalog.swift; sourceTree = "<group>"; };
@@ -225,6 +244,15 @@
 				929804D44F13BAB2786D4E7C /* StepsSectionView.swift */,
 			);
 			path = Detail;
+			sourceTree = "<group>";
+		};
+		31ABAE998892E3F0B061EB31 /* ReelMindWidget */ = {
+			isa = PBXGroup;
+			children = (
+				A71D6A9A7E98D11B23E9E41A /* ReelMindWidget.swift */,
+				A3C8B2F1A06F273A1BD29C78 /* WidgetVaultReader.swift */,
+			);
+			path = ReelMindWidget;
 			sourceTree = "<group>";
 		};
 		357C03A6BA2D946B0A84D031 /* Services */ = {
@@ -285,6 +313,7 @@
 				554DFB4471F48EB22225364B /* ReelMind */,
 				D8AD1D283B1DAB2117B04D47 /* ReelMindShare */,
 				457B530DB828E4DA73D848E3 /* ReelMindTests */,
+				31ABAE998892E3F0B061EB31 /* ReelMindWidget */,
 				D190126403F37D30309778D5 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -401,6 +430,7 @@
 				AD1CCC8B855287706183A946 /* ReelMind.app */,
 				18775950992C5DBD2364DE52 /* ReelMindShare.appex */,
 				03708934DD67820C6D415BE3 /* ReelMindTests.xctest */,
+				9108ACE8BD91AE0F331FFCBE /* ReelMindWidget.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -449,6 +479,7 @@
 			);
 			dependencies = (
 				3CF9A48C23C8B5916C7D3C18 /* PBXTargetDependency */,
+				8F4800C3A116A332C7C4E390 /* PBXTargetDependency */,
 			);
 			name = ReelMindTests;
 			packageProductDependencies = (
@@ -473,6 +504,23 @@
 			);
 			productName = ReelMindShare;
 			productReference = 18775950992C5DBD2364DE52 /* ReelMindShare.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		978F9F578BB021C2C5442FEF /* ReelMindWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 260D070FD26CAD18C92983AA /* Build configuration list for PBXNativeTarget "ReelMindWidget" */;
+			buildPhases = (
+				FDB9E7F8566C0F167A433DA0 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ReelMindWidget;
+			packageProductDependencies = (
+			);
+			productName = ReelMindWidget;
+			productReference = 9108ACE8BD91AE0F331FFCBE /* ReelMindWidget.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
 		BE981ACF779C98D8F70EB31C /* ReelMind */ = {
@@ -511,6 +559,10 @@
 						DevelopmentTeam = 3946BL4467;
 						ProvisioningStyle = Automatic;
 					};
+					978F9F578BB021C2C5442FEF = {
+						DevelopmentTeam = 3946BL4467;
+						ProvisioningStyle = Automatic;
+					};
 					BE981ACF779C98D8F70EB31C = {
 						DevelopmentTeam = 3946BL4467;
 						ProvisioningStyle = Automatic;
@@ -534,6 +586,7 @@
 			targets = (
 				BE981ACF779C98D8F70EB31C /* ReelMind */,
 				6A1D88B3B55C44B7D6D350FC /* ReelMindShare */,
+				978F9F578BB021C2C5442FEF /* ReelMindWidget */,
 				63B4D3850893B0247AA15BA6 /* ReelMindTests */,
 			);
 		};
@@ -670,6 +723,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		FDB9E7F8566C0F167A433DA0 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FAD09F54F24F91F30364F07E /* AppSettings.swift in Sources */,
+				9FF61F30C0A43693C016DECD /* Folder.swift in Sources */,
+				21BAD9538646A648548AB253 /* Organization.swift in Sources */,
+				9EDCC4D335FFFC6BF46428BE /* PromptVariation.swift in Sources */,
+				14872E101F39E7B70FC60655 /* Reel.swift in Sources */,
+				17E3565AAA87FE465B155F2F /* ReelMindWidget.swift in Sources */,
+				B14A805D262899E0ACEE56C3 /* SavedPrompt.swift in Sources */,
+				F348A6F29C2E802D6CD13D82 /* VaultCitation.swift in Sources */,
+				DE7AA62AAF863F75853B6DAC /* WidgetVaultReader.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -683,9 +752,34 @@
 			target = 6A1D88B3B55C44B7D6D350FC /* ReelMindShare */;
 			targetProxy = 1FF9360B1C3E14919C0FC515 /* PBXContainerItemProxy */;
 		};
+		8F4800C3A116A332C7C4E390 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 978F9F578BB021C2C5442FEF /* ReelMindWidget */;
+			targetProxy = 89FFBA0AAE3D6E2BBB1EB6E8 /* PBXContainerItemProxy */;
+		};
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		153F5232F86FD3A5DA0FE55A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = ReelMindWidget/ReelMindWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ReelMindWidget/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = es.everfolkstudio.ReelMind.widget;
+				PRODUCT_NAME = ReelMindWidget;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
 		1B656D351D8463E7DC534FEB /* Debug */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = F3280667A29866BB1757BCC8 /* Local.xcconfig */;
@@ -874,6 +968,26 @@
 			};
 			name = Release;
 		};
+		B8308867957DF7357B9037FC /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = ReelMindWidget/ReelMindWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ReelMindWidget/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = es.everfolkstudio.ReelMind.widget;
+				PRODUCT_NAME = ReelMindWidget;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 		C401A3C01A5690004644655F /* Release */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = F3280667A29866BB1757BCC8 /* Local.xcconfig */;
@@ -941,6 +1055,15 @@
 			buildConfigurations = (
 				2B3EDE0187C72B161E922DB5 /* Debug */,
 				4B2003838C77EFD3E437EFFD /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		260D070FD26CAD18C92983AA /* Build configuration list for PBXNativeTarget "ReelMindWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				153F5232F86FD3A5DA0FE55A /* Debug */,
+				B8308867957DF7357B9037FC /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

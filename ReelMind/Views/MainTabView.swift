@@ -37,6 +37,22 @@ public struct MainTabView: View {
                 }
                 .tag(3)
         }
+        .onOpenURL { url in
+            switch url.host {
+            case "vault":
+                selectedTab = 0
+            case "studio":
+                selectedTab = 1
+            case "ask":
+                selectedTab = 2
+            case "settings":
+                selectedTab = 3
+            case "prompts":
+                selectedTab = 4
+            default:
+                break
+            }
+        }
         .tint(Color("AccentColor"))
     }
 }

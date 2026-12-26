@@ -1,4 +1,11 @@
 import Foundation
+#if canImport(WidgetKit)
+import WidgetKit
+#endif
+
+#if canImport(WidgetKit)
+
+#endif
 
 public struct OrganizationVaultRecord: Codable, Sendable {
     public let id: String
@@ -159,6 +166,10 @@ public actor LocalVaultService {
             let data = try JSONEncoder().encode(reels)
             try data.write(to: reelsFileURL, options: [.atomic, .completeFileProtectionUnlessOpen])
             self.cachedReelsModDate = fileModificationDate(for: reelsFileURL)
+            #if canImport(WidgetKit)
+            
+            WidgetCenter.shared.reloadAllTimelines()
+            #endif
         } catch {
             SecurityAuditLogger.shared.log(event: "Failed to persist local reels vault.", severity: .warning)
         }
@@ -389,6 +400,10 @@ public actor LocalVaultService {
             let data = try JSONEncoder().encode(prompts)
             try data.write(to: promptsFileURL, options: [.atomic, .completeFileProtectionUnlessOpen])
             self.cachedPromptsModDate = fileModificationDate(for: promptsFileURL)
+            #if canImport(WidgetKit)
+            
+            WidgetCenter.shared.reloadAllTimelines()
+            #endif
         } catch {
             SecurityAuditLogger.shared.log(event: "Failed to persist saved prompts vault.", severity: .warning)
         }
