@@ -1,6 +1,7 @@
 import SwiftUI
 import TipKit
 import PhotosUI
+import CloudKit
 
 public struct DashboardView: View {
     @State public var viewModel = ReelListViewModel()
@@ -17,6 +18,9 @@ public struct DashboardView: View {
     @State private var selectedOrgLogoItem: PhotosPickerItem? = nil
     @State private var showOrgLogoPicker = false
     @State private var logoRefreshToken = UUID()
+    @State private var showingCloudKitShareSheet = false
+    @State private var shareShare: CKShare?
+    @State private var shareContainer: CKContainer?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private let shareTip = ShareExtensionTip()
 
@@ -264,6 +268,24 @@ public struct DashboardView: View {
                                         Label("Quitar Logo", systemImage: "trash")
                                     }
                                 }
+
+                                // MARK: - CloudKit Share
+                                if !VaultRepository.shared.isServerModeEnabled {
+                                    Button {
+                                        Task {
+                                            do {
+                                                let result = try await CloudKitSharingService.shared.prepareShare(for: currentOrg)
+                                                shareShare = result.share
+                                                shareContainer = result.container
+                                                showingCloudKitShareSheet = true
+                                            } catch {
+                                                viewModel.statusAlertMessage = "Error preparando share: \(error.localizedDescription)"
+                                            }
+                                        }
+                                    } label: {
+                                        Label("Compartir bóveda por iCloud", systemImage: "square.and.arrow.up")
+                                    }
+                                }
                             }
                         }
 
@@ -369,6 +391,16 @@ public struct DashboardView: View {
                     Task {
                         await viewModel.loadData()
                     }
+                }
+            }
+            .sheet(isPresented: $showingCloudKitShareSheet) {
+                if let share = shareShare, let container = shareContainer {
+                    CloudKitShareSheet(share: share, container: container)
+                }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("ReelMindCloudKitShareAccepted"))) { _ in
+                Task {
+                    await viewModel.loadData()
                 }
             }
             .task {

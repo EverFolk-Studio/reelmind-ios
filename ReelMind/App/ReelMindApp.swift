@@ -1,10 +1,62 @@
+import CloudKit
 import SwiftUI
 import TipKit
+
+// MARK: - App Delegate for CloudKit Share handling
+
+@MainActor
+final class ReelMindAppDelegate: NSObject, UIApplicationDelegate {
+    func application(
+        _ application: UIApplication,
+        configurationForConnecting connectingSceneSession: UISceneSession,
+        options: UIScene.ConnectionOptions
+    ) -> UISceneConfiguration {
+        let config = UISceneConfiguration(name: "Default Configuration", sessionRole: connectingSceneSession.role)
+        config.delegateClass = ReelMindSceneDelegate.self
+        return config
+    }
+
+    func application(
+        _ application: UIApplication,
+        userDidAcceptCloudKitShareWith cloudKitShareMetadata: CKShare.Metadata
+    ) {
+        Task {
+            _ = try? await CloudKitSharingService.shared.acceptShare(metadata: cloudKitShareMetadata)
+            await MainActor.run {
+                NotificationCenter.default.post(
+                    name: NSNotification.Name("ReelMindCloudKitShareAccepted"),
+                    object: nil
+                )
+            }
+        }
+    }
+}
+
+@MainActor
+final class ReelMindSceneDelegate: NSObject, UIWindowSceneDelegate {
+    func windowScene(
+        _ windowScene: UIWindowScene,
+        userDidAcceptCloudKitShareWith cloudKitShareMetadata: CKShare.Metadata
+    ) {
+        Task {
+            _ = try? await CloudKitSharingService.shared.acceptShare(metadata: cloudKitShareMetadata)
+            await MainActor.run {
+                NotificationCenter.default.post(
+                    name: NSNotification.Name("ReelMindCloudKitShareAccepted"),
+                    object: nil
+                )
+            }
+        }
+    }
+}
 
 @main
 struct ReelMindApp: App {
     @Environment(\.scenePhase) private var scenePhase
     @State private var lockService = AppLockService.shared
+
+    // Register the app delegate for CloudKit share acceptance
+    @UIApplicationDelegateAdaptor(ReelMindAppDelegate.self) var appDelegate
 
     init() {
         CrashDiagnosticsService.shared.start()

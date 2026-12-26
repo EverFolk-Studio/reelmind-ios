@@ -1,5 +1,52 @@
 import Foundation
 
+public struct OrganizationVaultRecord: Codable, Sendable {
+    public let id: String
+    public let name: String
+    public let slug: String
+    public let description: String
+    public let ownerId: String
+    public let ownerUsername: String?
+    public let role: String?
+    public let membersCount: Int
+    public let reelsCount: Int
+    public let createdAt: String
+    public let updatedAt: String
+    public let logoData: String?
+
+    public init(from organization: Organization) {
+        self.id = organization.id
+        self.name = organization.name
+        self.slug = organization.slug
+        self.description = organization.description
+        self.ownerId = organization.ownerId
+        self.ownerUsername = organization.ownerUsername
+        self.role = organization.role
+        self.membersCount = organization.membersCount
+        self.reelsCount = organization.reelsCount
+        self.createdAt = organization.createdAt
+        self.updatedAt = organization.updatedAt
+        self.logoData = organization.logoData
+    }
+
+    public func toOrganization() -> Organization {
+        Organization(
+            id: id,
+            name: name,
+            slug: slug,
+            description: description,
+            ownerId: ownerId,
+            ownerUsername: ownerUsername,
+            role: role,
+            membersCount: membersCount,
+            reelsCount: reelsCount,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            logoData: logoData
+        )
+    }
+}
+
 public actor LocalVaultService {
     public static let shared = LocalVaultService()
 
@@ -47,6 +94,10 @@ public actor LocalVaultService {
 
     private var promptsFileURL: URL {
         storageDirectory.appendingPathComponent("saved_prompts_vault.json")
+    }
+
+    private var organizationsFileURL: URL {
+        storageDirectory.appendingPathComponent("organizations_vault.json")
     }
 
     private static func createStorageIfNeeded() {
@@ -359,6 +410,64 @@ public actor LocalVaultService {
         savePrompts(existing)
     }
 
+    // MARK: - Organization Operations
+
+    public func loadOrganizations() -> [Organization] {
+        Self.createStorageIfNeeded()
+        let diskModDate = fileModificationDate(for: organizationsFileURL)
+        if let cached = cachedOrganizations, let diskModDate, diskModDate == cachedOrganizationsModDate {
+            return cached
+        }
+
+        guard fileManager.fileExists(atPath: organizationsFileURL.path) else {
+            return []
+        }
+
+        do {
+            let data = try Data(contentsOf: organizationsFileURL)
+            let loaded = try JSONDecoder().decode([OrganizationVaultRecord].self, from: data)
+                .map { $0.toOrganization() }
+            self.cachedOrganizations = loaded
+            self.cachedOrganizationsModDate = diskModDate
+            return loaded
+        } catch {
+            SecurityAuditLogger.shared.log(event: "Failed to load organizations vault: \(error.localizedDescription)", severity: .warning)
+            return []
+        }
+    }
+
+    private var cachedOrganizations: [Organization]?
+    private var cachedOrganizationsModDate: Date?
+
+    public func saveOrganizations(_ orgs: [Organization]) {
+        self.cachedOrganizations = orgs
+        Self.createStorageIfNeeded()
+        do {
+            let records = orgs.map { OrganizationVaultRecord(from: $0) }
+            let data = try JSONEncoder().encode(records)
+            try data.write(to: organizationsFileURL, options: [.atomic, .completeFileProtectionUnlessOpen])
+            self.cachedOrganizationsModDate = fileModificationDate(for: organizationsFileURL)
+        } catch {
+            SecurityAuditLogger.shared.log(event: "Failed to persist organizations vault: \(error.localizedDescription)", severity: .warning)
+        }
+    }
+
+    public func addOrUpdateOrganization(_ org: Organization) {
+        var existing = loadOrganizations()
+        if let index = existing.firstIndex(where: { $0.id == org.id }) {
+            existing[index] = org
+        } else {
+            existing.append(org)
+        }
+        saveOrganizations(existing)
+    }
+
+    public func deleteOrganization(id: String) {
+        var existing = loadOrganizations()
+        existing.removeAll { $0.id == id }
+        saveOrganizations(existing)
+    }
+
     // MARK: - Remote Merge Methods (for CloudKit sync)
 
     /// Fusiona un arreglo de `Reel` remotos, evitando duplicados por `id`.
@@ -394,15 +503,9 @@ public actor LocalVaultService {
         savePrompts(existing)
     }
 
-    /// Fusiona un solo `Organization` remoto.
-    /// Por ahora almacenamos la organización en UserDefaults.appGroup para later use.
+    /// Fusiona un solo `Organization` remoto, persistiendo localmente en el vault.
     public func mergeRemoteOrganization(_ organization: Organization) {
-        let defaults = UserDefaults.appGroup
-        let encoded = try? JSONEncoder().encode(organization)
-        if let encodedData = encoded {
-            defaults.set(encodedData, forKey: "reelmind_remote_organization_\(organization.id)")
-            print("Organization merged and stored: \(organization.id)")
-        }
+        addOrUpdateOrganization(organization)
     }
 }
 

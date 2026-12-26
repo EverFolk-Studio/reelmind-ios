@@ -159,11 +159,34 @@ public struct LocalVaultAdapter: VaultStore {
     }
 
     public func fetchOrganizations() async throws -> [Organization] {
-        []
+        await LocalVaultService.shared.loadOrganizations()
     }
 
     public func updateOrganization(id: String, name: String?, logoData: String?) async throws -> Organization {
-        throw ReelMindError.serverNotConfigured
+        var orgs = await LocalVaultService.shared.loadOrganizations()
+        if let index = orgs.firstIndex(where: { $0.id == id }) {
+            var org = orgs[index]
+            let newName = name ?? org.name
+            let newLogoData = logoData ?? org.logoData
+            let newUpdatedAt = ISO8601DateFormatter().string(from: Date())
+            let updatedOrg = Organization(
+                id: org.id,
+                name: newName,
+                slug: org.slug,
+                description: org.description,
+                ownerId: org.ownerId,
+                ownerUsername: org.ownerUsername,
+                role: org.role,
+                membersCount: org.membersCount,
+                reelsCount: org.reelsCount,
+                createdAt: org.createdAt,
+                updatedAt: newUpdatedAt,
+                logoData: newLogoData
+            )
+            await LocalVaultService.shared.addOrUpdateOrganization(updatedOrg)
+            return updatedOrg
+        }
+        throw ReelMindError.serverError(message: "Organization with id \(id) not found in local vault.")
     }
 
     public func fetchSavedPrompts(orgId: String?) async throws -> [SavedPrompt] {

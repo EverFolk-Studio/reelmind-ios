@@ -87,7 +87,21 @@ public final class VaultRepository: Sendable {
         if isServerModeEnabled {
             return try await APIClient.shared.createOrganization(name: name, description: description)
         }
-        throw ReelMindError.serverNotConfigured
+        let org = Organization(
+            id: UUID().uuidString,
+            name: name,
+            slug: name.lowercased().replacingOccurrences(of: " ", with: "-"),
+            description: description,
+            ownerId: "local",
+            ownerUsername: "iCloud",
+            role: "owner",
+            membersCount: 1,
+            reelsCount: 0,
+            createdAt: ISO8601DateFormatter().string(from: Date()),
+            updatedAt: ISO8601DateFormatter().string(from: Date())
+        )
+        await LocalVaultService.shared.addOrUpdateOrganization(org)
+        return org
     }
 
     public func updateOrganization(id: String, name: String?, logoData: String?) async throws -> Organization {
@@ -140,6 +154,32 @@ public final class VaultRepository: Sendable {
                 updatedAt: now
             )
             await LocalVaultService.shared.addOrUpdateReel(copy)
+            return copy
+        }
+    }
+
+    public func copySavedPrompt(_ prompt: SavedPrompt, toOrganization targetOrgId: String?) async throws -> SavedPrompt {
+        if isServerModeEnabled {
+            throw ReelMindError.serverError(message: "Copying saved prompts to organization not supported in server mode yet.")
+        } else {
+            let existing = await LocalVaultService.shared.loadPrompts().filter { $0.orgId == targetOrgId && $0.id != prompt.id }
+            if let dup = existing.first(where: { $0.title == prompt.title && $0.content == prompt.content }) {
+                throw ReelMindError.serverError(message: "Este prompt ya existe en el espacio destino: «\(dup.title)».")
+            }
+            let now = ISO8601DateFormatter().string(from: Date())
+            var copy = prompt
+            copy = SavedPrompt(
+                id: UUID().uuidString,
+                title: prompt.title,
+                content: prompt.content,
+                englishContent: prompt.englishContent,
+                category: prompt.category,
+                tags: prompt.tags,
+                orgId: targetOrgId,
+                createdAt: now,
+                updatedAt: now
+            )
+            await LocalVaultService.shared.addOrUpdatePrompt(copy)
             return copy
         }
     }

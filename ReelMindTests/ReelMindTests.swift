@@ -1,3 +1,4 @@
+import CloudKit
 import Foundation
 import Testing
 import UIKit
@@ -657,6 +658,75 @@ struct ReelMindTests {
         store.removeLogo(for: org.id)
         // Subsequent load must return nil (both memory and disk invalidated).
         #expect(store.loadLogoData(for: org) == nil)
+    }
+
+    // MARK: - LocalVaultService Organization Tests
+
+    @Test("LocalVaultService loadOrganizations returns empty when no vault file")
+    @MainActor
+    func loadOrganizationsReturnsEmptyWhenNoVault() async {
+        let service = LocalVaultService.shared
+        let orgs = await service.loadOrganizations()
+        #expect(orgs.isEmpty)
+    }
+
+    @Test("LocalVaultService saveAndLoadOrganizations round-trip")
+    @MainActor
+    func saveAndLoadOrganizationsRoundTrip() async throws {
+        let service = LocalVaultService.shared
+        let org1 = Organization(id: "org-1", name: "Equipo 1", slug: "equipo-1", description: "Descripción 1", ownerId: "user-1", ownerUsername: "wacko", role: "owner", membersCount: 2, reelsCount: 5, createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-02T00:00:00Z")
+        let org2 = Organization(id: "org-2", name: "Equipo 2", slug: "equipo-2", description: "Descripción 2", ownerId: "user-2", ownerUsername: "user2", role: "member", membersCount: 1, reelsCount: 0, createdAt: "2026-02-01T00:00:00Z", updatedAt: "2026-02-02T00:00:00Z")
+
+        await service.addOrUpdateOrganization(org1)
+        await service.addOrUpdateOrganization(org2)
+
+        let loaded = await service.loadOrganizations()
+        #expect(loaded.count == 2)
+        #expect(loaded.contains(where: { $0.id == "org-1" }))
+        #expect(loaded.contains(where: { $0.id == "org-2" }))
+
+        await service.deleteOrganization(id: "org-1")
+        let afterDelete = await service.loadOrganizations()
+        #expect(afterDelete.count == 1)
+        #expect(afterDelete.first?.id == "org-2")
+    }
+
+    @Test("LocalVaultService mergeRemoteOrganization persists to vault")
+    @MainActor
+    func mergeRemoteOrganizationPersistsToVault() async {
+        let service = LocalVaultService.shared
+        let org = Organization(id: "org-merge-test", name: "Equipo Merge", slug: "equipo-merge", description: "Merge test", ownerId: "user-1", ownerUsername: "wacko", role: "owner", membersCount: 1, reelsCount: 0, createdAt: "", updatedAt: "")
+
+        await service.mergeRemoteOrganization(org)
+        let loaded = await service.loadOrganizations()
+        #expect(loaded.count == 1)
+        #expect(loaded.first?.name == "Equipo Merge")
+    }
+
+    // MARK: - CloudKitSharingService Tests
+
+    @Test("CloudKitSharingService.makeOrganizationRecord creates valid CKRecord")
+    func makeOrganizationRecordCreatesValidRecord() {
+        let service = CloudKitSharingService.shared
+        let org = Organization(id: "org-test-rec", name: "Equipo Test", slug: "equipo-test", description: "Test desc", ownerId: "user-1", ownerUsername: "wacko", role: "owner", membersCount: 1, reelsCount: 0, createdAt: "", updatedAt: "")
+        let zoneID = CKRecordZone.ID(zoneName: "org_org-test-rec")
+        let record = service.makeOrganizationRecord(from: org, zoneID: zoneID)
+        #expect(record.recordType == "RMOrganization")
+        #expect(record.recordID.recordName == "org_org-test-rec")
+        #expect(record["name"] as? String == "Equipo Test")
+    }
+
+    @Test("CloudKitSharingService.decodeOrganization decodes from CKRecord")
+    func decodeOrganizationDecodesFromRecord() {
+        let service = CloudKitSharingService.shared
+        let org = Organization(id: "org-test-decode", name: "Equipo Decode", slug: "equipo-decode", description: "Decode test", ownerId: "user-1", ownerUsername: "wacko", role: "owner", membersCount: 2, reelsCount: 3, createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-02T00:00:00Z")
+
+        let orgRecord = service.makeOrganizationRecord(from: org, zoneID: CKRecordZone.ID(zoneName: "org_org-test-decode"))
+        let decoded = service.decodeOrganization(from: orgRecord)
+        #expect(decoded?.id == org.id)
+        #expect(decoded?.name == org.name)
+        #expect(decoded?.membersCount == org.membersCount)
+        #expect(decoded?.reelsCount == org.reelsCount)
     }
 
     // MARK: - Post-Launch Monitoring

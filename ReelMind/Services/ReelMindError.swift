@@ -8,6 +8,7 @@ public enum ReelMindError: LocalizedError, Sendable {
     case serverError(message: String)
     case decodingError(message: String)
     case networkUnavailable
+    case cloudKitError(message: String)
 
     public var errorDescription: String? {
         let isSpanish = Locale.current.language.languageCode?.identifier == "es"
@@ -59,6 +60,8 @@ public enum ReelMindError: LocalizedError, Sendable {
             return isSpanish
                 ? "Sin conexión a internet. Comprueba tu red Wi-Fi o datos móviles."
                 : "Network connection unavailable. Please check your connectivity."
+        case .cloudKitError(let message):
+            return isSpanish ? "Error de CloudKit: \(message)" : "CloudKit Error: \(message)"
         }
     }
 }
