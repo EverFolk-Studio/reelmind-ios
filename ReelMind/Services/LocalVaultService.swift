@@ -358,6 +358,52 @@ public actor LocalVaultService {
         existing.removeAll { $0.id == id }
         savePrompts(existing)
     }
+
+    // MARK: - Remote Merge Methods (for CloudKit sync)
+
+    /// Fusiona un arreglo de `Reel` remotos, evitando duplicados por `id`.
+    public func mergeRemoteReels(_ reels: [Reel]) {
+        var existing = loadReels()
+        for reel in reels {
+            if !existing.contains(where: { $0.id == reel.id }) {
+                existing.append(reel)
+            }
+        }
+        saveReels(existing)
+    }
+
+    /// Fusiona un arreglo de `Folder` remotos, evitando duplicados por `id`.
+    public func mergeRemoteFolders(_ folders: [Folder]) {
+        var existing = loadFolders()
+        for folder in folders {
+            if !existing.contains(where: { $0.id == folder.id }) {
+                existing.append(folder)
+            }
+        }
+        saveFolders(existing)
+    }
+
+    /// Fusiona un arreglo de `SavedPrompt` remotos, evitando duplicados por `id`.
+    public func mergeRemotePrompts(_ prompts: [SavedPrompt]) {
+        var existing = loadPrompts()
+        for prompt in prompts {
+            if !existing.contains(where: { $0.id == prompt.id }) {
+                existing.append(prompt)
+            }
+        }
+        savePrompts(existing)
+    }
+
+    /// Fusiona un solo `Organization` remoto.
+    /// Por ahora almacenamos la organización en UserDefaults.appGroup para later use.
+    public func mergeRemoteOrganization(_ organization: Organization) {
+        let defaults = UserDefaults.appGroup
+        let encoded = try? JSONEncoder().encode(organization)
+        if let encodedData = encoded {
+            defaults.set(encodedData, forKey: "reelmind_remote_organization_\(organization.id)")
+            print("Organization merged and stored: \(organization.id)")
+        }
+    }
 }
 
 // MARK: - App Store Quality Sample Data

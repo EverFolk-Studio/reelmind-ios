@@ -5,6 +5,229 @@ public struct SettingsView: View {
     @State public var viewModel = SettingsViewModel()
     @Environment(\.openURL) private var openURL
 
+    @ViewBuilder
+    private var iCloudSyncSection: some View {
+        // iCloud Sync toggle: always shown, but disabled in server mode
+        HStack {
+            Text("iCloud Sync (CloudKit)")
+            Spacer()
+            Toggle("", isOn: $viewModel.iCloudSyncEnabled)
+                .toggleStyle(.switch)
+                .disabled(viewModel.useServerMode)
+                .onChange(of: viewModel.iCloudSyncEnabled) { _, _ in
+                    viewModel.saveSettings()
+                }
+        }
+
+        // Sync status and button (only shown when not in server mode)
+        if !viewModel.useServerMode {
+            HStack {
+                Button {
+                    Task {
+                        await viewModel.syncICloudNow()
+                    }
+                } label: {
+                    HStack {
+                        Image(systemName: "arrow.counterclockwise")
+                        Text("Sincronizar ahora")
+                    }
+                }
+                .disabled(viewModel.isSyncingICloud)
+                .foregroundStyle(viewModel.isSyncingICloud ? Color.primary : Color.accentColor)
+
+                if viewModel.isSyncingICloud {
+                    ProgressView()
+                        .progressViewStyle(.circular)
+                        .scaleEffect(0.8)
+                } else if viewModel.iCloudSyncEnabled {
+                    Text(viewModel.iCloudSyncStatusText)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var serverSection: some View {
+        Section {
+            Toggle("Self-Hosted Server Mode", isOn: $viewModel.useServerMode)
+                .tint(NeoBrutalTheme.lime)
+                .onChange(of: viewModel.useServerMode) { _, _ in
+                    viewModel.saveSettings()
+                }
+
+            if viewModel.useServerMode {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Server URL")
+                        .font(.caption.bold())
+                        .foregroundStyle(.secondary)
+                    TextField("https://tu-servidor-reelmind.com", text: $viewModel.serverURL)
+                        .keyboardType(.URL)
+                        .autocorrectionDisabled()
+                        .textInputAutocapitalization(.never)
+                        .onSubmit { viewModel.saveSettings() }
+                }
+
+                Picker("Acceso al Servidor", selection: $viewModel.authMode) {
+                    Text("Iniciar Sesión").tag(0)
+                    Text("Crear Cuenta").tag(1)
+                }
+                .pickerStyle(.segmented)
+                .padding(.vertical, 4)
+
+                if viewModel.authMode == 0 {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Access PIN / Token")
+                            .font(.caption.bold())
+                            .foregroundStyle(.secondary)
+                        SecureField("PIN personal", text: $viewModel.apiToken)
+                            .onSubmit { viewModel.saveSettings() }
+                    }
+
+                    Button {
+                        Task {
+                            await viewModel.testServerConnection()
+                        }
+                    } label: {
+                        HStack {
+                            if viewModel.isTestingServer {
+                                ProgressView()
+                                    .padding(.trailing, 4)
+                            }
+                            Label("Verify Server Connection", systemImage: "arrow.counterclockwise")
+                        }
+                    }
+                    .disabled(viewModel.isTestingServer)
+                } else {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Nombre de Usuario")
+                            .font(.caption.bold())
+                            .foregroundStyle(.secondary)
+                        TextField("ej. carlos", text: $viewModel.registerUsername)
+                            .autocorrectionDisabled()
+                            .textInputAutocapitalization(.never)
+                    }
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("PIN de Acceso")
+                            .font(.caption.bold())
+                            .foregroundStyle(.secondary)
+                        SecureField("Mínimo 8 caracteres", text: $viewModel.registerPIN)
+                    }
+
+                    Toggle("Acepto los Términos de Servicio y la Política de Privacidad", isOn: $viewModel.acceptedTerms)
+                        .font(.caption)
+                        .tint(NeoBrutalTheme.lime)
+
+                    Button {
+                        Task {
+                            await viewModel.registerAccount()
+                        }
+                    } label: {
+                        HStack {
+                            if viewModel.isRegistering {
+                                ProgressView()
+                                    .padding(.trailing, 4)
+                            }
+                            Text("Crear Cuenta e Iniciar Sesión")
+                        }
+                    }
+                    .disabled(viewModel.isRegistering || !viewModel.acceptedTerms)
+                }
+
+                if let msg = viewModel.serverStatusMessage {
+                    HStack(spacing: 6) {
+                        Image(systemName: viewModel.serverConnectionSuccess == true ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
+                        Text(msg)
+                    }
+                    .font(.footnote)
+                    .foregroundStyle(viewModel.serverConnectionSuccess == true ? Color.green : Color.red)
+                }
+            }
+        } header: {
+            Text("Advanced Setup")
+        } footer: {
+            Text("Server mode connects to your self-hosted instance for cloud-side analysis and synchronization.")
+        }
+    }
+
+    @ViewBuilder
+    private var securitySection: some View {
+        Section {
+            Toggle("Lock with Face ID / Passcode", isOn: Binding(
+                get: { AppLockService.shared.isBiometricEnabled },
+                set: { AppLockService.shared.isBiometricEnabled = $0 }
+            ))
+            .tint(NeoBrutalTheme.lime)
+
+            HStack {
+                Label("Keychain Protection", systemImage: "lock.shield.fill")
+                Spacer()
+                Text("iOS Keychain")
+                    .font(.caption)
+                    .foregroundStyle(Color.green)
+            }
+
+            HStack {
+                Label("Data Sandbox", systemImage: "iphone")
+                Spacer()
+                Text("On-Device Only")
+                    .font(.caption)
+                    .foregroundStyle(Color.secondary)
+            }
+        } header: {
+            HStack { Image(systemName: "lock.shield.fill"); Text("Security") }
+        } footer: {
+            Text("App requires passcode to open")
+        }
+    }
+
+    @ViewBuilder
+    private var backupSection: some View {
+        Section {
+            Button {
+                Task {
+                    await viewModel.prepareFullBackup()
+                }
+            } label: {
+                Label("Exportar Backup Completo (JSON)", systemImage: "arrow.down.doc.fill")
+            }
+
+            Button {
+                viewModel.showBackupImporter = true
+            } label: {
+                Label("Importar Backup Completo (JSON)", systemImage: "arrow.up.doc.fill")
+            }
+
+            if let backupMsg = viewModel.backupStatusMessage {
+                Text(backupMsg)
+                    .font(.caption)
+                    .foregroundStyle(viewModel.backupSuccess == true ? Color.green : Color.red)
+            }
+
+            Button {
+                Task {
+                    await viewModel.prepareExport()
+                }
+            } label: {
+                Label("Export Vault as Markdown", systemImage: "square.and.arrow.up")
+            }
+
+            Button(role: .destructive) {
+                viewModel.showRestoreConfirmation = true
+            } label: {
+                Label("Restore Sample Reels", systemImage: "arrow.counterclockwise")
+            }
+
+            Button(role: .destructive) {
+                viewModel.showDeleteAccountConfirmation = true
+            } label: {
+                Label("Eliminar cuenta y datos", systemImage: "trash.fill")
+            }
+        }
+    }
+
     public init() {}
 
     public var body: some View {
@@ -106,12 +329,13 @@ public struct SettingsView: View {
                     .disabled(viewModel.isTesting)
 
                     if let message = viewModel.statusMessage {
+                        let displayMessage = message.isEmpty ? "No messages" : message
                         HStack(spacing: 6) {
                             Image(systemName: viewModel.connectionSuccess == true ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
-                            Text(message)
+                            Text(displayMessage)
                         }
                         .font(.footnote)
-                        .foregroundStyle(viewModel.connectionSuccess == true ? .green : .red)
+                        .foregroundStyle(viewModel.connectionSuccess == true ? Color.green : Color.red)
                     }
                 } header: {
                     Text("AI Intelligence Engine")
@@ -120,178 +344,13 @@ public struct SettingsView: View {
                 }
 
                 // Section 2: Advanced Homelab Mode (Optional)
-                Section {
-                    Toggle("Self-Hosted Server Mode", isOn: $viewModel.useServerMode)
-                        .tint(NeoBrutalTheme.lime)
-                        .onChange(of: viewModel.useServerMode) { _, _ in
-                            viewModel.saveSettings()
-                        }
-
-                    if viewModel.useServerMode {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("Server URL")
-                                .font(.caption.bold())
-                                .foregroundStyle(.secondary)
-                            TextField("https://tu-servidor-reelmind.com", text: $viewModel.serverURL)
-                                .keyboardType(.URL)
-                                .autocorrectionDisabled()
-                                .textInputAutocapitalization(.never)
-                                .onSubmit { viewModel.saveSettings() }
-                        }
-
-                        Picker("Acceso al Servidor", selection: $viewModel.authMode) {
-                            Text("Iniciar Sesión").tag(0)
-                            Text("Crear Cuenta").tag(1)
-                        }
-                        .pickerStyle(.segmented)
-                        .padding(.vertical, 4)
-
-                        if viewModel.authMode == 0 {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text("Access PIN / Token")
-                                    .font(.caption.bold())
-                                    .foregroundStyle(.secondary)
-                                SecureField("PIN personal", text: $viewModel.apiToken)
-                                    .onSubmit { viewModel.saveSettings() }
-                            }
-
-                            Button {
-                                Task {
-                                    await viewModel.testServerConnection()
-                                }
-                            } label: {
-                                HStack {
-                                    if viewModel.isTestingServer {
-                                        ProgressView()
-                                            .padding(.trailing, 4)
-                                    }
-                                    Text("Verify Server Connection")
-                                }
-                            }
-                            .disabled(viewModel.isTestingServer)
-                        } else {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text("Nombre de Usuario")
-                                    .font(.caption.bold())
-                                    .foregroundStyle(.secondary)
-                                TextField("ej. carlos", text: $viewModel.registerUsername)
-                                    .autocorrectionDisabled()
-                                    .textInputAutocapitalization(.never)
-                            }
-
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text("PIN de Acceso")
-                                    .font(.caption.bold())
-                                    .foregroundStyle(.secondary)
-                                SecureField("Mínimo 8 caracteres", text: $viewModel.registerPIN)
-                            }
-
-                            Toggle("Acepto los Términos de Servicio y la Política de Privacidad", isOn: $viewModel.acceptedTerms)
-                                .font(.caption)
-                                .tint(NeoBrutalTheme.lime)
-
-                            Button {
-                                Task {
-                                    await viewModel.registerAccount()
-                                }
-                            } label: {
-                                HStack {
-                                    if viewModel.isRegistering {
-                                        ProgressView()
-                                            .padding(.trailing, 4)
-                                    }
-                                    Text("Crear Cuenta e Iniciar Sesión")
-                                }
-                            }
-                            .disabled(viewModel.isRegistering || !viewModel.acceptedTerms)
-                        }
-
-                        if let msg = viewModel.serverStatusMessage {
-                            HStack(spacing: 6) {
-                                Image(systemName: viewModel.serverConnectionSuccess == true ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
-                                Text(msg)
-                            }
-                            .font(.footnote)
-                            .foregroundStyle(viewModel.serverConnectionSuccess == true ? .green : .red)
-                        }
-                    }
-                } header: {
-                    Text("Advanced Setup")
-                } footer: {
-                    Text("Server mode connects to your self-hosted instance for cloud-side analysis and synchronization.")
-                }
+                serverSection
 
                 // Section 3: Security & Privacy
-                Section {
-                    Toggle("Lock with Face ID / Passcode", isOn: Binding(
-                        get: { AppLockService.shared.isBiometricEnabled },
-                        set: { AppLockService.shared.isBiometricEnabled = $0 }
-                    ))
-                    .tint(NeoBrutalTheme.lime)
-
-                    HStack {
-                        Label("Keychain Protection", systemImage: "lock.shield.fill")
-                        Spacer()
-                        Text("iOS Keychain")
-                            .font(.caption)
-                            .foregroundStyle(.green)
-                    }
-
-                    HStack {
-                        Label("Data Sandbox", systemImage: "iphone")
-                        Spacer()
-                        Text("On-Device Only")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                } header: {
-                    Text("Security & Privacy")
-                } footer: {
-                    Text("When enabled, ReelMind requires Face ID, Touch ID, or your device passcode every time the app is opened.")
-                }
+                securitySection
 
                 // Section 4: Vault Data & Backups
-                Section(header: Text("Vault Management")) {
-                    Button {
-                        Task {
-                            await viewModel.prepareFullBackup()
-                        }
-                    } label: {
-                        Label("Exportar Backup Completo (JSON)", systemImage: "arrow.down.doc.fill")
-                    }
-
-                    Button {
-                        viewModel.showBackupImporter = true
-                    } label: {
-                        Label("Importar Backup Completo (JSON)", systemImage: "arrow.up.doc.fill")
-                    }
-
-                    if let backupMsg = viewModel.backupStatusMessage {
-                        Text(backupMsg)
-                            .font(.caption)
-                            .foregroundStyle(viewModel.backupSuccess == true ? Color.green : Color.red)
-                    }
-
-                    Button {
-                        Task {
-                            await viewModel.prepareExport()
-                        }
-                    } label: {
-                        Label("Export Vault as Markdown", systemImage: "square.and.arrow.up")
-                    }
-
-                    Button(role: .destructive) {
-                        viewModel.showRestoreConfirmation = true
-                    } label: {
-                        Label("Restore Sample Reels", systemImage: "arrow.counterclockwise")
-                    }
-
-                    Button(role: .destructive) {
-                        viewModel.showDeleteAccountConfirmation = true
-                    } label: {
-                        Label("Eliminar cuenta y datos", systemImage: "trash.fill")
-                    }
-                }
+                backupSection
 
                 // Section 4: About
                 Section(header: Text("About ReelMind")) {
@@ -315,6 +374,9 @@ public struct SettingsView: View {
                         Text("Local-First (On-Device)")
                             .foregroundStyle(.secondary)
                     }
+
+                    // iCloud Sync section
+                    Section { iCloudSyncSection }
 
                     if let privacyURL = URL(string: "https://github.com/EverFolk-Studio/reelmind-ios/blob/main/PrivacyPolicy.md") {
                         Link(destination: privacyURL) {

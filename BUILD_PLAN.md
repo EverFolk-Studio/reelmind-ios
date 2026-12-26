@@ -47,4 +47,5 @@
 - [x] **Phase 2 Block 2: Automated Tests #3** — Added `@Test` cases for IngestionViewModel URL validation, PromptVaultViewModel `askVault` edge cases, and OrganizationLogoStore memory cache hit/invalidation.
 - [x] **Phase 2 Block 2: Story Screenshots / Storyboard** — Created `Docs/SCREENSHOT_STORYBOARD.md` with narrative of 4 screens; generated PNG renders in `/tmp/store_screenshots/` (430x932 @3x, modo oscuro minimalista).
 - [x] Phase 2 Block 1: Analytics #3, Feedback #4, Achievement Review Request #7 — all features implemented and tested.
-- [ ] **Roadmap v0.10 / v1.0 (CloudKit Sync & Sharing):** Integrar iCloud (`CloudKit` + `CKShare`) para sincronizar reels, carpetas, herramientas y prompts entre dispositivos y compartir bóvedas de organización sin servidor propio (dejando el backend como extractor opcional).
+- [x] **Phase 1 (CloudKit Sync & Private iCloud):** Sincronización privada en iCloud implementada con CloudKit — pending full build verification.
+- [ ] **Roadmap v0.10 / v1.0 (CKShare):** Evaluar `CKShare` para compartir bóvedas entre usuarios ( Fase 2 Block 2+ ).

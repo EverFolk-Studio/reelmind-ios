@@ -75,6 +75,7 @@
 		BD929ABA51C035F8C36404A0 /* VaultStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAD331628526947D1B911307 /* VaultStore.swift */; };
 		BE79E2323C3563A0DFDBAC8C /* AppLockService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E9C691A1665BD5D76998431 /* AppLockService.swift */; };
 		BED9B5D9353AAC5D8628845C /* PromptCardRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1C56C821CEAED2894D5B66E /* PromptCardRow.swift */; };
+		C4E5585AF8B15D7C8C41E5B0 /* CloudKitSyncService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64CE6EC88FF8EA87FABD7863 /* CloudKitSyncService.swift */; };
 		C4EE30DA5F38A15BDD9BAB97 /* VaultStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAD331628526947D1B911307 /* VaultStore.swift */; };
 		C5485D67F3784B92E619DE3C /* OrganizationBadgeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62EAE6383A6B89E048A2FFBD /* OrganizationBadgeView.swift */; };
 		C57781A83B7C9BD592B1A594 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5743F77523A578756A34D48C /* AppSettings.swift */; };
@@ -82,6 +83,7 @@
 		C625F9BBB3975D61B8D7D5F7 /* ReviewPromptService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CDCC6EB4B487DFA88880CA8 /* ReviewPromptService.swift */; };
 		D171F43A35D61AB9EC3B5142 /* NeoBrutalismTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C8D2674C6588108C5ECC2E5 /* NeoBrutalismTheme.swift */; };
 		D372948ECEE3C0F6180E8FD9 /* PlatformIconView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54347D066E4D223387BCE8E8 /* PlatformIconView.swift */; };
+		DD157C5BCF19427E7CC8A026 /* CloudKitSyncService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64CE6EC88FF8EA87FABD7863 /* CloudKitSyncService.swift */; };
 		DD371D194ECA9386F7EB7D09 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25E6ECCB3F3E1F83A845D026 /* ShareViewController.swift */; };
 		E4B9B1120F294529968BFC6C /* HiddenContentStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC505021A231D4391B1C11E1 /* HiddenContentStore.swift */; };
 		E6D69AEB4D41FE38578BADBD /* ReelMindTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C712814689736512D3E25C8 /* ReelMindTests.swift */; };
@@ -152,6 +154,7 @@
 		5ED68DC7341E069DDA36B9F4 /* PromptStudioView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PromptStudioView.swift; sourceTree = "<group>"; };
 		5FDB902C4817E2A3F3F0668F /* ReelListViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReelListViewModel.swift; sourceTree = "<group>"; };
 		62EAE6383A6B89E048A2FFBD /* OrganizationBadgeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrganizationBadgeView.swift; sourceTree = "<group>"; };
+		64CE6EC88FF8EA87FABD7863 /* CloudKitSyncService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudKitSyncService.swift; sourceTree = "<group>"; };
 		6A204BB9EA56AF8E498661E6 /* LocalVaultService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalVaultService.swift; sourceTree = "<group>"; };
 		6EB18E559BF21E26E5EDE4BA /* PromptsSectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PromptsSectionView.swift; sourceTree = "<group>"; };
 		7B1309F78AD30D79BAED04C0 /* IngestionViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IngestionViewModel.swift; sourceTree = "<group>"; };
@@ -222,6 +225,7 @@
 				BA524EFB0A484C0424DE2309 /* AnalyticsService.swift */,
 				F6CE3087ABBC6837AFEC9CEB /* APIClient.swift */,
 				4E9C691A1665BD5D76998431 /* AppLockService.swift */,
+				64CE6EC88FF8EA87FABD7863 /* CloudKitSyncService.swift */,
 				5038FD2E1C9A349D9A9F77F7 /* CrashDiagnosticsService.swift */,
 				DEFA16C301AA1291B0BC58FB /* GeminiService.swift */,
 				EC505021A231D4391B1C11E1 /* HiddenContentStore.swift */,
@@ -555,6 +559,7 @@
 				49052797ED20A9E7A7C7F7E2 /* AnalyticsService.swift in Sources */,
 				BE79E2323C3563A0DFDBAC8C /* AppLockService.swift in Sources */,
 				40A7BEFAF427F18A07877826 /* AppSettings.swift in Sources */,
+				DD157C5BCF19427E7CC8A026 /* CloudKitSyncService.swift in Sources */,
 				C61BAEB81839D7B705381CA1 /* CrashDiagnosticsService.swift in Sources */,
 				62F0273B484DDA92D3377570 /* Folder.swift in Sources */,
 				AC92216C82135D6A6EC48040 /* GeminiService.swift in Sources */,
@@ -589,6 +594,7 @@
 				29135C082B518D5408D4B0A6 /* AppLockView.swift in Sources */,
 				C57781A83B7C9BD592B1A594 /* AppSettings.swift in Sources */,
 				766322EE5F695AEE4B1B212C /* AskVaultView.swift in Sources */,
+				C4E5585AF8B15D7C8C41E5B0 /* CloudKitSyncService.swift in Sources */,
 				4DAE8A82907801D32BA499DD /* CrashDiagnosticsService.swift in Sources */,
 				84DE910641458922923B9883 /* DashboardView.swift in Sources */,
 				7554510BE53335D35448936D /* Folder.swift in Sources */,

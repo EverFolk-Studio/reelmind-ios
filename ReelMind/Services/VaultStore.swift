@@ -58,6 +58,13 @@ public struct LocalVaultAdapter: VaultStore {
         }
     }
 
+    // MARK: - CloudKit Sync Trigger
+    //
+    // Note: CloudKit sync triggering is handled from the UI layer (SettingsViewModel)
+    // via the syncICloudNow() method, to avoid cross-target import issues between
+    // ReelMind and ReelMindShare. Local modifications are saved locally first,
+    // and users can initiate iCloud sync manually.
+
     public func fetchReel(id: String) async throws -> Reel {
         let all = await service.loadReels()
         guard let reel = all.first(where: { $0.id == id }) else {

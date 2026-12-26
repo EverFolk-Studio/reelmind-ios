@@ -30,6 +30,7 @@ targets:
         excludes:
           - "App/Info.plist"
           - "App/ReelMind.entitlements"
+      - path: ReelMind/Services
     dependencies:
       - target: ReelMindShare
     settings:

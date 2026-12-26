@@ -13,6 +13,11 @@ public final class SettingsViewModel {
     public var serverURL: String = ""
     public var apiToken: String = ""
 
+    // iCloud / CloudSync
+    public var iCloudSyncEnabled: Bool = true // default true, synced in loadSettings/saveSettings
+    public var iCloudSyncStatusText: String = "Desactivada"
+    public var isSyncingICloud: Bool = false
+
     public var isTesting: Bool = false
     public var connectionSuccess: Bool? = nil
     public var statusMessage: String? = nil
@@ -46,6 +51,7 @@ public final class SettingsViewModel {
     public func loadSettings() {
         UserDefaults.migrateSharedKeysIfNeeded()
         KeychainService.shared.migrateFromUserDefaultsIfNeeded(key: "gemini_api_key")
+
         KeychainService.shared.migrateFromUserDefaultsIfNeeded(key: "reelmind_api_token")
 
         let defaults = UserDefaults.appGroup
@@ -69,6 +75,14 @@ public final class SettingsViewModel {
 
         let savedToken = KeychainService.shared.get(key: "reelmind_api_token") ?? ""
         self.apiToken = savedToken
+
+        if defaults.object(forKey: "reelmind_icloud_sync_enabled") != nil {
+            self.iCloudSyncEnabled = defaults.bool(forKey: "reelmind_icloud_sync_enabled")
+        } else {
+            self.iCloudSyncEnabled = true
+            defaults.set(true, forKey: "reelmind_icloud_sync_enabled")
+        }
+        self.iCloudSyncStatusText = self.iCloudSyncEnabled ? "Listo para sincronizar" : "Desactivada"
     }
 
     public func saveSettings() {
@@ -90,6 +104,16 @@ public final class SettingsViewModel {
         }
         UserDefaults.standard.removeObject(forKey: "reelmind_api_token")
         defaults.removeObject(forKey: "reelmind_api_token")
+
+        // Persist iCloud sync flag
+        defaults.set(iCloudSyncEnabled, forKey: "reelmind_icloud_sync_enabled")
+        Task {
+            await CloudKitSyncService.shared.setSyncEnabled(iCloudSyncEnabled)
+        }
+        // Ensure the flag defaults to true on first launch
+        if !defaults.dictionaryRepresentation().keys.contains("reelmind_icloud_sync_enabled") {
+            defaults.set(true, forKey: "reelmind_icloud_sync_enabled")
+        }
 
         statusMessage = "Settings saved securely."
     }
@@ -187,8 +211,8 @@ public final class SettingsViewModel {
             defer { isTesting = false }
 
             await testServerConnection()
-            self.connectionSuccess = self.serverConnectionSuccess
-            self.statusMessage = self.serverStatusMessage
+            self.connectionSuccess = serverConnectionSuccess
+            self.statusMessage = serverStatusMessage
         } else {
             saveSettings()
             isTesting = true
@@ -282,6 +306,14 @@ public final class SettingsViewModel {
             self.backupSuccess = false
             self.backupStatusMessage = "Error al importar backup: \(error.localizedDescription)"
         }
+    }
+
+    public func syncICloudNow() async {
+        isSyncingICloud = true
+        await CloudKitSyncService.shared.setSyncEnabled(iCloudSyncEnabled)
+        let status = await CloudKitSyncService.shared.syncNow()
+        iCloudSyncStatusText = status.displayText
+        isSyncingICloud = false
     }
 
     public func restoreSampleVault() async {
