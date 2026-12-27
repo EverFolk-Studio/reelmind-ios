@@ -2,9 +2,7 @@
 
 ## Architecture
 
-- **VaultStore**: Protocol defining the single seam behind `VaultRepository`, hiding local vs. remote storage strategy. Both adapters (`LocalVaultAdapter`, `RemoteAPIAdapter`) are stateless value types and trivially `Sendable`. Defines `fetchReels`, `fetchSavedPrompts`, `fetchOrganizations`, `fetchFolders`, `create/update/delete` operations, and `purgeAllData`.
-
-- **VaultRepository**: The central seam that resolves on every call between `LocalVaultAdapter` (on-device JSON vault + Gemini) and `RemoteAPIAdapter` (self-hosted ReelMind API), based on `UserDefaults.appGroup.bool(forKey: "reelmind_use_server_mode")`. All vault operations funneled through `activeStore`.
+- **Vault**: Single consolidated deep module in `ReelMind/Services/VaultRepository.swift`. `VaultRepository` is the sole public Vault interface, resolving on every call between `LocalVaultAdapter` (on-device JSON vault + Gemini) and `RemoteAPIAdapter` (self-hosted ReelMind API) based on `UserDefaults.appGroup.bool(forKey: "reelmind_use_server_mode")`. `VaultStore` is the internal strategy protocol behind it; both adapters are stateless value types and trivially `Sendable`. All vault operations funnel through `activeStore`.
 
 - **VaultCatalog**: Static helper for catalog operations: `nonEmptyCategories(allCounts:)`, `firstDuplicatePrompt(of:excluding:)`, `hasCounterpart(reel:in)`, `hasCounterpart(prompt:in)`. Provides dedup logic and category ordering.
 
