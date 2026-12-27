@@ -8,11 +8,11 @@ public actor CloudKitSharingService {
     private static let containerIdentifier = "iCloud.es.everfolkstudio.ReelMind"
     private let logger = Logger(subsystem: "es.everfolkstudio.ReelMind", category: "CloudKitSharing")
 
-    private let container: CKContainer
+    // Created lazily so pure record helpers (`makeOrganizationRecord` / `decodeOrganization`)
+    // never require iCloud entitlements (e.g. in unit tests or unsigned builds).
+    private lazy var container: CKContainer = CKContainer(identifier: Self.containerIdentifier)
 
-    public init() {
-        self.container = CKContainer(identifier: Self.containerIdentifier)
-    }
+    public init() {}
 
     // MARK: - Prepare Share
 
@@ -32,7 +32,7 @@ public actor CloudKitSharingService {
         let rootRecordID = CKRecord.ID(recordName: "org_\(organization.id)", zoneID: zone.zoneID)
         let rootRecord = CKRecord(recordType: "RMOrganization", recordID: rootRecordID)
         rootRecord["name"] = organization.name as CKRecordValue
-        rootRecord["payloadJSON"] = try? JSONEncoder().encode(organization) as CKRecordValue
+        rootRecord["payloadJSON"] = try? JSONEncoder().encode(OrganizationVaultRecord(from: organization)) as CKRecordValue
         rootRecord["updatedAt"] = Date() as CKRecordValue
 
         // 4) Crea CKShare con rootRecord, título y permisos privados
@@ -222,7 +222,7 @@ public actor CloudKitSharingService {
         let recordID = CKRecord.ID(recordName: "org_\(org.id)", zoneID: zoneID)
         let record = CKRecord(recordType: "RMOrganization", recordID: recordID)
         record["name"] = org.name as CKRecordValue
-        record["payloadJSON"] = try? JSONEncoder().encode(org) as CKRecordValue
+        record["payloadJSON"] = try? JSONEncoder().encode(OrganizationVaultRecord(from: org)) as CKRecordValue
         record["updatedAt"] = Date() as CKRecordValue
         return record
     }

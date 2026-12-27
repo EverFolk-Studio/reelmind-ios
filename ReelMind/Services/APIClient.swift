@@ -134,6 +134,11 @@ public final class APIClient: Sendable {
         try await auth.checkAuthStatus()
     }
 
+    /// Verifies the configured server is reachable (`GET /api/health`) without authentication.
+    public func checkHealth() async throws {
+        try await auth.healthCheck()
+    }
+
     public func deleteAccount() async throws {
         try await auth.deleteAccount()
     }

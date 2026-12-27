@@ -23,7 +23,7 @@ private final class MockAnalyticsProvider: AnalyticsProvider, @unchecked Sendabl
     }
 }
 
-@Suite("ReelMind Core & Security Tests")
+@Suite("ReelMind Core & Security Tests", .serialized)
 struct ReelMindTests {
     @Test("SettingsViewModel defaults to local standalone mode when key is unset")
     @MainActor
@@ -663,45 +663,66 @@ struct ReelMindTests {
 
     // MARK: - LocalVaultService Organization Tests
 
+    /// Runs `body` against a clean organizations store and restores the previous
+    /// snapshot afterwards, keeping the shared `LocalVaultService.shared` state isolated.
+    @MainActor
+    private func withIsolatedOrganizations(
+        _ body: @MainActor (LocalVaultService) async throws -> Void
+    ) async throws {
+        let service = LocalVaultService.shared
+        let snapshot = await service.loadOrganizations()
+        await service.saveOrganizations([])
+        do {
+            try await body(service)
+        } catch {
+            await service.saveOrganizations(snapshot)
+            throw error
+        }
+        await service.saveOrganizations(snapshot)
+    }
+
     @Test("LocalVaultService loadOrganizations returns empty when no vault file")
     @MainActor
-    func loadOrganizationsReturnsEmptyWhenNoVault() async {
-        let service = LocalVaultService.shared
-        let orgs = await service.loadOrganizations()
-        #expect(orgs.isEmpty)
+    func loadOrganizationsReturnsEmptyWhenNoVault() async throws {
+        try await withIsolatedOrganizations { service in
+            let orgs = await service.loadOrganizations()
+            #expect(orgs.isEmpty)
+        }
     }
 
     @Test("LocalVaultService saveAndLoadOrganizations round-trip")
     @MainActor
     func saveAndLoadOrganizationsRoundTrip() async throws {
-        let service = LocalVaultService.shared
-        let org1 = Organization(id: "org-1", name: "Equipo 1", slug: "equipo-1", description: "Descripción 1", ownerId: "user-1", ownerUsername: "wacko", role: "owner", membersCount: 2, reelsCount: 5, createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-02T00:00:00Z")
-        let org2 = Organization(id: "org-2", name: "Equipo 2", slug: "equipo-2", description: "Descripción 2", ownerId: "user-2", ownerUsername: "user2", role: "member", membersCount: 1, reelsCount: 0, createdAt: "2026-02-01T00:00:00Z", updatedAt: "2026-02-02T00:00:00Z")
+        try await withIsolatedOrganizations { service in
+            let org1 = Organization(id: "org-1", name: "Equipo 1", slug: "equipo-1", description: "Descripción 1", ownerId: "user-1", ownerUsername: "wacko", role: "owner", membersCount: 2, reelsCount: 5, createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-02T00:00:00Z")
+            let org2 = Organization(id: "org-2", name: "Equipo 2", slug: "equipo-2", description: "Descripción 2", ownerId: "user-2", ownerUsername: "user2", role: "member", membersCount: 1, reelsCount: 0, createdAt: "2026-02-01T00:00:00Z", updatedAt: "2026-02-02T00:00:00Z")
 
-        await service.addOrUpdateOrganization(org1)
-        await service.addOrUpdateOrganization(org2)
+            await service.addOrUpdateOrganization(org1)
+            await service.addOrUpdateOrganization(org2)
 
-        let loaded = await service.loadOrganizations()
-        #expect(loaded.count == 2)
-        #expect(loaded.contains(where: { $0.id == "org-1" }))
-        #expect(loaded.contains(where: { $0.id == "org-2" }))
+            let loaded = await service.loadOrganizations()
+            #expect(loaded.count == 2)
+            #expect(loaded.contains(where: { $0.id == "org-1" }))
+            #expect(loaded.contains(where: { $0.id == "org-2" }))
 
-        await service.deleteOrganization(id: "org-1")
-        let afterDelete = await service.loadOrganizations()
-        #expect(afterDelete.count == 1)
-        #expect(afterDelete.first?.id == "org-2")
+            await service.deleteOrganization(id: "org-1")
+            let afterDelete = await service.loadOrganizations()
+            #expect(afterDelete.count == 1)
+            #expect(afterDelete.first?.id == "org-2")
+        }
     }
 
     @Test("LocalVaultService mergeRemoteOrganization persists to vault")
     @MainActor
-    func mergeRemoteOrganizationPersistsToVault() async {
-        let service = LocalVaultService.shared
-        let org = Organization(id: "org-merge-test", name: "Equipo Merge", slug: "equipo-merge", description: "Merge test", ownerId: "user-1", ownerUsername: "wacko", role: "owner", membersCount: 1, reelsCount: 0, createdAt: "", updatedAt: "")
+    func mergeRemoteOrganizationPersistsToVault() async throws {
+        try await withIsolatedOrganizations { service in
+            let org = Organization(id: "org-merge-test", name: "Equipo Merge", slug: "equipo-merge", description: "Merge test", ownerId: "user-1", ownerUsername: "wacko", role: "owner", membersCount: 1, reelsCount: 0, createdAt: "", updatedAt: "")
 
-        await service.mergeRemoteOrganization(org)
-        let loaded = await service.loadOrganizations()
-        #expect(loaded.count == 1)
-        #expect(loaded.first?.name == "Equipo Merge")
+            await service.mergeRemoteOrganization(org)
+            let loaded = await service.loadOrganizations()
+            #expect(loaded.count == 1)
+            #expect(loaded.first?.name == "Equipo Merge")
+        }
     }
 
     // MARK: - CloudKitSharingService Tests
@@ -823,6 +844,40 @@ struct ReelMindTests {
         }
     }
 
+    @Test("OAuthService callback rejects invalid scheme/host and mismatched state, accepts valid callback")
+    func oauthCallbackValidationRejectsInvalidSchemeHostAndState() {
+        func rejects(_ urlString: String, expectedState: String? = nil) -> Bool {
+            guard let url = URL(string: urlString) else { return false }
+            if case .failure = OAuthService.parseOAuthCallbackURL(url, expectedState: expectedState) {
+                return true
+            }
+            return false
+        }
+
+        // Invalid scheme / host
+        #expect(rejects("https://oauth-callback?token=abc"))
+        #expect(rejects("reelmind://wrong-host?token=abc"))
+        #expect(rejects("evilapp://oauth-callback?token=abc"))
+        #expect(rejects("reelmind://oauth-callback?state=nonce-only"))
+
+        // Mismatched state nonce (CSRF protection)
+        #expect(rejects("reelmind://oauth-callback?token=abc&state=tampered", expectedState: "expected-nonce"))
+        #expect(rejects("reelmind://oauth-callback?error=access_denied&state=tampered", expectedState: "expected-nonce"))
+
+        // Valid callback with matching state
+        let valid = URL(string: "reelmind://oauth-callback?token=valid-token-123&state=expected-nonce")!
+        switch OAuthService.parseOAuthCallbackURL(valid, expectedState: "expected-nonce") {
+        case .success(let token):
+            #expect(token == "valid-token-123")
+        case .failure(let error):
+            Issue.record("Expected valid callback to succeed, got \(error)")
+        }
+
+        if case .failure(let error) = valid.oauthCallbackResult(expectedState: "expected-nonce") {
+            Issue.record("Expected matching state callback to succeed, got \(error)")
+        }
+    }
+
     @MainActor
     @Test("HiddenContentStore hide/isHidden/unhideAll round-trip")
     func hiddenContentStoreRoundTrip() {
@@ -884,6 +939,101 @@ struct ReelMindTests {
         HiddenContentStore.shared.unhideAll()
         #expect(HiddenContentStore.shared.isHidden(id: orgReel.id) == false)
         #expect(HiddenContentStore.shared.isHidden(id: personalReel.id) == false)
+    }
+
+    @MainActor
+    @Test("HiddenContentStore blocks authors case-insensitively and clearAll resets moderation state")
+    func hiddenContentStoreAuthorBlocking() {
+        let store = HiddenContentStore.shared
+        let rawAuthor = "  TestCreator_\(UUID().uuidString.prefix(6)) "
+        let normalized = rawAuthor.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        defer { store.clearAll() }
+
+        store.clearAll()
+        #expect(store.isAuthorBlocked(rawAuthor) == false)
+
+        store.blockAuthor(rawAuthor)
+        #expect(store.isAuthorBlocked(rawAuthor) == true)
+        #expect(store.isAuthorBlocked(rawAuthor.uppercased()) == true)
+        #expect(store.blockedAuthors.contains(normalized) == true)
+
+        // Empty/whitespace authors are ignored
+        store.blockAuthor("   ")
+        #expect(store.isAuthorBlocked("   ") == false)
+        #expect(store.blockedAuthors.contains("") == false)
+
+        store.unblockAuthor(rawAuthor)
+        #expect(store.isAuthorBlocked(rawAuthor) == false)
+
+        // clearAll resets both blocked authors and hidden reels
+        let reelId = "reel_clearall_\(UUID().uuidString)"
+        store.blockAuthor(rawAuthor)
+        store.hideReel(id: reelId)
+        #expect(store.isAuthorBlocked(rawAuthor) == true)
+        #expect(store.isHidden(id: reelId) == true)
+
+        store.clearAll()
+        #expect(store.isAuthorBlocked(rawAuthor) == false)
+        #expect(store.isHidden(id: reelId) == false)
+        #expect(store.blockedAuthors.isEmpty)
+    }
+
+    @Test("Backup export strips API keys and tokens from exported JSON")
+    func backupExportStripsCredentials() async throws {
+        let secretGemini = "AIza-fake-secret-\(UUID().uuidString)"
+        let secretToken = "fake-api-token-\(UUID().uuidString)"
+        let settings = LocalVaultService.BackupSettings(
+            useServerMode: true,
+            serverURL: "https://vault.example.com",
+            geminiModel: "gemini-test",
+            biometricEnabled: true,
+            geminiApiKey: secretGemini,
+            apiToken: secretToken
+        )
+
+        let data = try await LocalVaultService.shared.exportFullBackupData(settings: settings)
+        let json = String(decoding: data, as: UTF8.self)
+        #expect(json.isEmpty == false)
+        #expect(json.contains(secretGemini) == false)
+        #expect(json.contains(secretToken) == false)
+        #expect(json.contains("geminiApiKey") == false)
+        #expect(json.contains("apiToken") == false)
+
+        let root = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let exportedSettings = try #require(root["settings"] as? [String: Any])
+        #expect(exportedSettings["geminiApiKey"] == nil)
+        #expect(exportedSettings["apiToken"] == nil)
+        #expect(exportedSettings["useServerMode"] as? Bool == true)
+        #expect(exportedSettings["serverURL"] as? String == "https://vault.example.com")
+
+        // Legacy backups carrying secrets must discard them on decode/import.
+        let legacyJSON = """
+        {"useServerMode":true,"serverURL":"https://vault.example.com","geminiModel":"gemini-test","biometricEnabled":false,"geminiApiKey":"\(secretGemini)","apiToken":"\(secretToken)"}
+        """.data(using: .utf8)!
+        let decoded = try JSONDecoder().decode(LocalVaultService.BackupSettings.self, from: legacyJSON)
+        #expect(decoded.geminiApiKey == nil)
+        #expect(decoded.apiToken == nil)
+    }
+
+    @Test("CrashDiagnosticsService only checks /api/health in Server Mode with configured URL")
+    func crashDiagnosticsHealthCheckGate() {
+        let suiteName = "reelmind_health_test_\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        #expect(CrashDiagnosticsService.shouldCheckServerHealth(defaults: defaults) == false)
+
+        defaults.set(true, forKey: "reelmind_use_server_mode")
+        #expect(CrashDiagnosticsService.shouldCheckServerHealth(defaults: defaults) == false)
+
+        defaults.set("   ", forKey: "reelmind_server_url")
+        #expect(CrashDiagnosticsService.shouldCheckServerHealth(defaults: defaults) == false)
+
+        defaults.set("https://vault.example.com", forKey: "reelmind_server_url")
+        #expect(CrashDiagnosticsService.shouldCheckServerHealth(defaults: defaults) == true)
+
+        defaults.set(false, forKey: "reelmind_use_server_mode")
+        #expect(CrashDiagnosticsService.shouldCheckServerHealth(defaults: defaults) == false)
     }
 }
 
