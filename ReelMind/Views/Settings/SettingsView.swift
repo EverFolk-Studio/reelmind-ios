@@ -232,6 +232,27 @@ public struct SettingsView: View {
                         .scaleEffect(0.8)
                 }
             }
+            // ReelMind Cloud Subscription row inside serverSection
+            HStack {
+                Button {
+                    Task {
+                        await viewModel.showCloudSubscriptionSheet = true
+                    }
+                } label: {
+                    HStack {
+                        Image(systemName: "cloud.fill")
+                        Text("ReelMind Cloud (0,99 €/mes)")
+                            .font(.subheadline)
+                    }
+                }
+                .buttonStyle(.plain)
+                
+                if SubscriptionService.shared.isCloudSubscribed {
+                    Image(systemName: "checkmark.seal.fill")
+                        .foregroundStyle(.green)
+                        .font(.subheadline)
+                }
+            }
         }
     }
 

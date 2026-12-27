@@ -22,6 +22,9 @@ public final class SettingsViewModel {
     // Push Notifications
     public var notificationsEnabled: Bool = false
 
+    // ReelMind Cloud Subscription
+    public var showCloudSubscriptionSheet: Bool = false
+
     // OAuth
     public var isOAuthLoading: Bool = false
 

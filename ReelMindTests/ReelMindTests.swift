@@ -1,5 +1,6 @@
 import CloudKit
 import Foundation
+import StoreKit
 import Testing
 import UIKit
 @testable import ReelMind
@@ -885,6 +886,12 @@ struct ReelMindTests {
         #expect(HiddenContentStore.shared.isHidden(id: personalReel.id) == false)
     }
 }
+
+    @Test("SubscriptionService cloudMonthlyProductID constant")
+    @MainActor
+    func subscriptionServiceCloudMonthlyProductID() {
+        #expect(SubscriptionService.cloudMonthlyProductID == "es.everfolkstudio.ReelMind.cloud.monthly")
+    }
 
 // MARK: - VaultStore Seam Test Doubles
 

@@ -1,0 +1,15 @@
+{
+  "products": [
+    {
+      "id": "es.everfolkstudio.ReelMind.cloud.monthly",
+      "type": "auto_renewable",
+      "price": 0.99,
+      "priceString": "0,99 €",
+      "currency": "EUR",
+      "subscriptionGroup": "ReelMind Cloud",
+      "subscriptionDuration": "P1M",
+      "localizedTitle": "ReelMind Cloud - Mensual",
+      "localizedDescription": "Sincronización y análisis IA gestionado en la nube - Suscripción mensual auto-renovable"
+    }
+  ]
+}
