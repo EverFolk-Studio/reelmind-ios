@@ -1,6 +1,6 @@
 import Foundation
 
-public enum ReelMindError: LocalizedError, Sendable {
+public enum ReelMindError: LocalizedError, Sendable, Equatable {
     case serverNotConfigured
     case invalidURL
     case unauthorized

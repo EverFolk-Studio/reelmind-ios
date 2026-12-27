@@ -55,6 +55,49 @@ public struct HTTPTransport: Sendable {
         KeychainService.shared.delete(key: Self.tokenKeychainKey)
     }
 
+    // MARK: - Resource ID Sanitisation
+
+    /// Validates and sanitises a resource ID (e.g. `orgId`, `folderId`) intended for
+    /// use in query parameters or request bodies.  Rejects path‑traversal or
+    /// injection characters so that a value like `"../admin"` or `"org?x=1"` cannot
+    /// reach the URL builder.
+    ///
+    /// - Parameter raw: The raw string provided by the caller.
+    /// - Returns: A sanitised, trimmed string safe for inclusion in a URL.
+    /// - Throws: `ReelMindError.invalidURL` if the input is empty, contains
+    ///   control characters, or any of: `/`, `\`, `..`, `?`, `#`, or leading/trailing whitespace.
+    public static func sanitizePathSegment(_ raw: String) throws -> String {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            throw ReelMindError.invalidURL
+        }
+        // Reject exact "." or ".." (path traversal)
+        guard trimmed != "." && trimmed != ".." else {
+            throw ReelMindError.invalidURL
+        }
+        // Reject characters that could break out of the query parameter / body context
+        guard !trimmed.contains("/") else {
+            throw ReelMindError.invalidURL
+        }
+        guard !trimmed.contains("\\") else {
+            throw ReelMindError.invalidURL
+        }
+        guard !trimmed.contains("?") else {
+            throw ReelMindError.invalidURL
+        }
+        guard !trimmed.contains("#") else {
+            throw ReelMindError.invalidURL
+        }
+        // Reject control characters / lone whitespace
+        guard trimmed.rangeOfCharacter(from: .controlCharacters) == nil else {
+            throw ReelMindError.invalidURL
+        }
+        guard !trimmed.isEmpty else {
+            throw ReelMindError.invalidURL
+        }
+        return trimmed
+    }
+
     // MARK: - URL Building
 
     public func makeURL(path: String, queryItems: [URLQueryItem] = []) throws -> URL {

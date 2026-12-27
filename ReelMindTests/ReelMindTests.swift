@@ -141,6 +141,136 @@ struct ReelMindTests {
         }
     }
 
+    // MARK: - Phase 2 Block 2: orgId / folderId Query-Parameter Sanitisation
+
+    @Test("VaultRemoteAdapter fetchReels rejects malicious orgId")
+    func vaultRemoteAdapterFetchReelsRejectsMaliciousOrgId() async throws {
+        let previous = UserDefaults.appGroup.string(forKey: "reelmind_server_url")
+        defer {
+            if let previous {
+                UserDefaults.appGroup.set(previous, forKey: "reelmind_server_url")
+            } else {
+                UserDefaults.appGroup.removeObject(forKey: "reelmind_server_url")
+            }
+        }
+        UserDefaults.appGroup.set("https://valid.example.com", forKey: "reelmind_server_url")
+        let adapter = VaultRemoteAdapter(transport: .shared)
+        for badOrgId in ["../admin", "org?x=1", "id/sub", "org\\escape", "org#frag", "org\nid"] {
+            do {
+                _ = try await adapter.fetchReels(orgId: badOrgId)
+                Issue.record("Expected invalidURL for malicious orgId: \(badOrgId)")
+            } catch let err as ReelMindError {
+                if case .invalidURL = err { } else {
+                    Issue.record("Expected invalidURL for \(badOrgId), got \(err)")
+                }
+            } catch {
+                Issue.record("Unexpected error for \(badOrgId): \(error)")
+            }
+        }
+    }
+
+    @Test("VaultRemoteAdapter fetchReels rejects malicious folderId")
+    func vaultRemoteAdapterFetchReelsRejectsMaliciousFolderId() async throws {
+        let previous = UserDefaults.appGroup.string(forKey: "reelmind_server_url")
+        defer {
+            if let previous {
+                UserDefaults.appGroup.set(previous, forKey: "reelmind_server_url")
+            } else {
+                UserDefaults.appGroup.removeObject(forKey: "reelmind_server_url")
+            }
+        }
+        UserDefaults.appGroup.set("https://valid.example.com", forKey: "reelmind_server_url")
+        let adapter = VaultRemoteAdapter(transport: .shared)
+        for badFolderId in ["../admin", "folder?x=1", "sub/id", "folder\\escape", "folder#frag", "folder\nid"] {
+            do {
+                _ = try await adapter.fetchReels(folderId: badFolderId)
+                Issue.record("Expected invalidURL for malicious folderId: \(badFolderId)")
+            } catch let err as ReelMindError {
+                if case .invalidURL = err { } else {
+                    Issue.record("Expected invalidURL for \(badFolderId), got \(err)")
+                }
+            } catch {
+                Issue.record("Unexpected error for \(badFolderId): \(error)")
+            }
+        }
+    }
+
+    @Test("VaultRemoteAdapter fetchSavedPrompts rejects malicious orgId")
+    func vaultRemoteAdapterFetchSavedPromptsRejectsMaliciousOrgId() async throws {
+        let previous = UserDefaults.appGroup.string(forKey: "reelmind_server_url")
+        defer {
+            if let previous {
+                UserDefaults.appGroup.set(previous, forKey: "reelmind_server_url")
+            } else {
+                UserDefaults.appGroup.removeObject(forKey: "reelmind_server_url")
+            }
+        }
+        UserDefaults.appGroup.set("https://valid.example.com", forKey: "reelmind_server_url")
+        let adapter = VaultRemoteAdapter(transport: .shared)
+        for badOrgId in ["../admin", "org?x=1", "id/sub", "org\\escape", "org#frag", "org\nid"] {
+            do {
+                _ = try await adapter.fetchSavedPrompts(orgId: badOrgId)
+                Issue.record("Expected invalidURL for malicious orgId: \(badOrgId)")
+            } catch let err as ReelMindError {
+                if case .invalidURL = err { } else {
+                    Issue.record("Expected invalidURL for \(badOrgId), got \(err)")
+                }
+            } catch {
+                Issue.record("Unexpected error for \(badOrgId): \(error)")
+            }
+        }
+    }
+
+    @Test("APIClient fetchReels rejects malicious orgId")
+    func apiClientFetchReelsRejectsMaliciousOrgId() async throws {
+        let previous = UserDefaults.appGroup.string(forKey: "reelmind_server_url")
+        defer {
+            if let previous {
+                UserDefaults.appGroup.set(previous, forKey: "reelmind_server_url")
+            } else {
+                UserDefaults.appGroup.removeObject(forKey: "reelmind_server_url")
+            }
+        }
+        UserDefaults.appGroup.set("https://valid.example.com", forKey: "reelmind_server_url")
+        for badOrgId in ["../admin", "org?x=1", "id/sub"] {
+            do {
+                try await APIClient.shared.fetchReels(orgId: badOrgId)
+                Issue.record("Expected invalidURL for malicious orgId: \(badOrgId)")
+            } catch let err as ReelMindError {
+                if case .invalidURL = err { } else {
+                    Issue.record("Expected invalidURL for \(badOrgId), got \(err)")
+                }
+            } catch {
+                Issue.record("Unexpected error for \(badOrgId): \(error)")
+            }
+        }
+    }
+
+    @Test("APIClient fetchSavedPrompts rejects malicious orgId")
+    func apiClientFetchSavedPromptsRejectsMaliciousOrgId() async throws {
+        let previous = UserDefaults.appGroup.string(forKey: "reelmind_server_url")
+        defer {
+            if let previous {
+                UserDefaults.appGroup.set(previous, forKey: "reelmind_server_url")
+            } else {
+                UserDefaults.appGroup.removeObject(forKey: "reelmind_server_url")
+            }
+        }
+        UserDefaults.appGroup.set("https://valid.example.com", forKey: "reelmind_server_url")
+        for badOrgId in ["../admin", "org?x=1", "id/sub"] {
+            do {
+                try await APIClient.shared.fetchSavedPrompts(orgId: badOrgId)
+                Issue.record("Expected invalidURL for malicious orgId: \(badOrgId)")
+            } catch let err as ReelMindError {
+                if case .invalidURL = err { } else {
+                    Issue.record("Expected invalidURL for \(badOrgId), got \(err)")
+                }
+            } catch {
+                Issue.record("Unexpected error for \(badOrgId): \(error)")
+            }
+        }
+    }
+
     @Test("SavedPromptsViewModel creates, filters, favorites, and deletes prompts")
     @MainActor
     func savedPromptsCRUDAndFilter() async {

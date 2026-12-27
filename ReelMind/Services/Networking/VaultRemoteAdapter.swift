@@ -16,13 +16,15 @@ public struct VaultRemoteAdapter: Sendable {
     public func fetchReels(folderId: String? = nil, status: String? = nil, orgId: String? = nil, limit: Int? = nil, offset: Int? = nil) async throws -> [Reel] {
         var queryItems: [URLQueryItem] = []
         if let folderId = folderId, !folderId.isEmpty {
-            queryItems.append(URLQueryItem(name: "folder_id", value: folderId))
+            let safeFolderId = try HTTPTransport.sanitizePathSegment(folderId)
+            queryItems.append(URLQueryItem(name: "folder_id", value: safeFolderId))
         }
         if let status = status, !status.isEmpty {
             queryItems.append(URLQueryItem(name: "status", value: status))
         }
         if let orgId = orgId, !orgId.isEmpty {
-            queryItems.append(URLQueryItem(name: "org_id", value: orgId))
+            let safeOrgId = try HTTPTransport.sanitizePathSegment(orgId)
+            queryItems.append(URLQueryItem(name: "org_id", value: safeOrgId))
         }
         if let limit = limit {
             queryItems.append(URLQueryItem(name: "limit", value: "\(limit)"))
@@ -34,7 +36,9 @@ public struct VaultRemoteAdapter: Sendable {
     }
 
     public func analyzeReel(url rawUrl: String, folderId: String? = nil, orgId: String? = nil) async throws -> Reel {
-        let body = ReelAnalyzeRequest(url: rawUrl, folderId: folderId, orgId: orgId)
+        let safeFolderId: String? = folderId != nil ? try HTTPTransport.sanitizePathSegment(folderId!) : nil
+        let safeOrgId: String? = orgId != nil ? try HTTPTransport.sanitizePathSegment(orgId!) : nil
+        let body = ReelAnalyzeRequest(url: rawUrl, folderId: safeFolderId, orgId: safeOrgId)
         return try await transport.send(.post, path: "/api/reels/analyze", body: body)
     }
 
@@ -66,7 +70,8 @@ public struct VaultRemoteAdapter: Sendable {
             queryItems.append(URLQueryItem(name: "media_type", value: mediaType))
         }
         if let orgId = orgId, !orgId.isEmpty {
-            queryItems.append(URLQueryItem(name: "org_id", value: orgId))
+            let safeOrgId = try HTTPTransport.sanitizePathSegment(orgId)
+            queryItems.append(URLQueryItem(name: "org_id", value: safeOrgId))
         }
         return try await transport.send(.get, path: "/api/folders", queryItems: queryItems)
     }
@@ -166,7 +171,8 @@ public struct VaultRemoteAdapter: Sendable {
     public func askVault(question: String, orgId: String? = nil) async throws -> VaultAskResponse {
         var queryItems: [URLQueryItem] = []
         if let orgId = orgId, !orgId.isEmpty {
-            queryItems.append(URLQueryItem(name: "org_id", value: orgId))
+            let safeOrgId = try HTTPTransport.sanitizePathSegment(orgId)
+            queryItems.append(URLQueryItem(name: "org_id", value: safeOrgId))
         }
         return try await transport.send(
             .post,
@@ -181,7 +187,8 @@ public struct VaultRemoteAdapter: Sendable {
     public func fetchSavedPrompts(orgId: String? = nil, limit: Int? = nil, offset: Int? = nil) async throws -> [SavedPrompt] {
         var queryItems: [URLQueryItem] = []
         if let orgId = orgId, !orgId.isEmpty {
-            queryItems.append(URLQueryItem(name: "org_id", value: orgId))
+            let safeOrgId = try HTTPTransport.sanitizePathSegment(orgId)
+            queryItems.append(URLQueryItem(name: "org_id", value: safeOrgId))
         }
         if let limit = limit {
             queryItems.append(URLQueryItem(name: "limit", value: "\(limit)"))
@@ -203,6 +210,12 @@ public struct VaultRemoteAdapter: Sendable {
             let is_favorite: Bool
             let org_id: String?
         }
+        let orgIdValue: String?
+        if prompt.orgId == nil {
+            orgIdValue = nil
+        } else {
+            orgIdValue = try HTTPTransport.sanitizePathSegment(prompt.orgId!)
+        }
         let body = CreateBody(
             title: prompt.title,
             content: prompt.content,
@@ -211,7 +224,7 @@ public struct VaultRemoteAdapter: Sendable {
             category: prompt.category,
             tags: prompt.tags,
             is_favorite: prompt.isFavorite,
-            org_id: prompt.orgId
+            org_id: orgIdValue
         )
         return try await transport.send(.post, path: "/api/saved-prompts", body: body)
     }
