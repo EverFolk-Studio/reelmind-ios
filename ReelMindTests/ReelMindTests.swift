@@ -772,6 +772,56 @@ struct ReelMindTests {
         #expect(service.recordPositiveMilestone(threshold: 1, cooldownDays: 30, now: now.addingTimeInterval(31 * 86400)) == true)
     }
 
+    // MARK: - OAuth Service
+
+    @Test("OAuthService parseOAuthCallbackURL valid token")
+    func oauthParseCallbackURLValidToken() {
+        // URL con token exitoso
+        let url = URL(string: "reelmind://oauth-callback?token=ya29.A0ARrdaM")!
+        let result = OAuthService.parseOAuthCallbackURL(url)
+        if case .success(let token) = result {
+            #expect(token == "ya29.A0ARrdaM")
+        } else {
+            Issue.record("Expected .success, got \(result)")
+        }
+    }
+
+    @Test("OAuthService parseOAuthCallbackURL OAuth error")
+    func oauthParseCallbackURLOAuthError() {
+        // URL con error OAuth
+        let url = URL(string: "reelmind://oauth-callback?error=access_denied")!
+        let result = OAuthService.parseOAuthCallbackURL(url)
+        if case .failure(let error) = result {
+            #expect((error as? OAuthError) != nil)
+        } else {
+            Issue.record("Expected .failure, got \(result)")
+        }
+    }
+
+    @Test("OAuthService parseOAuthCallbackURL invalid URL")
+    func oauthParseCallbackURLInvalid() {
+        // URL sin query items
+        let url = URL(string: "reelmind://oauth-callback")!
+        let result = OAuthService.parseOAuthCallbackURL(url)
+        if case .failure = result {
+            // Expected
+        } else {
+            Issue.record("Expected .failure, got \(result)")
+        }
+    }
+
+    @Test("OAuthService parseOAuthCallbackURL no token nor error")
+    func oauthParseCallbackURLNoTokenNorError() {
+        // URL con query items vacíos
+        let url = URL(string: "reelmind://oauth-callback?foo=bar")!
+        let result = OAuthService.parseOAuthCallbackURL(url)
+        if case .failure = result {
+            // Expected
+        } else {
+            Issue.record("Expected .failure, got \(result)")
+        }
+    }
+
     @MainActor
     @Test("HiddenContentStore hide/isHidden/unhideAll round-trip")
     func hiddenContentStoreRoundTrip() {

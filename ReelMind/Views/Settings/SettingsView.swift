@@ -1,5 +1,6 @@
 import SwiftUI
 import UniformTypeIdentifiers
+import AuthenticationServices
 
 public struct SettingsView: View {
     @State public var viewModel = SettingsViewModel()
@@ -177,6 +178,60 @@ public struct SettingsView: View {
             Text("Advanced Setup")
         } footer: {
             Text("Server mode connects to your self-hosted instance for cloud-side analysis and synchronization.")
+        }
+
+        // OAuth Buttons section (always visible when in server mode, but can be shown elsewhere)
+        if viewModel.useServerMode {
+            Section(header: Text("Authentication")) {
+                HStack(spacing: 12) {
+                    // Sign in with Apple button
+                    SignInWithAppleButton(.signIn) { request in
+                        request.requestedScopes = [.fullName, .email]
+                    } onCompletion: { result in
+                        Task { await viewModel.handleAppleSignIn(result) }
+                    }
+                    .frame(height: 44)
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+
+                    // Continue with Google button
+                    Button {
+                        Task { await viewModel.signInWithOAuth(provider: "google") }
+                    } label: {
+                        HStack {
+                            Image("google-logo") // Assuming asset, or use system image
+                                .renderingMode(.template)
+                                .foregroundColor(.red)
+                            Text("Continuar con Google")
+                                .font(.subheadline)
+                        }
+                    }
+                    .frame(height: 44)
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                    .disabled(viewModel.isOAuthLoading)
+
+                    // Continue with GitHub button
+                    Button {
+                        Task { await viewModel.signInWithOAuth(provider: "github") }
+                    } label: {
+                        HStack {
+                            Image(systemName: "github")
+                                .foregroundColor(.black)
+                            Text("Continuar con GitHub")
+                                .font(.subheadline)
+                        }
+                    }
+                    .frame(height: 44)
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                    .disabled(viewModel.isOAuthLoading)
+                }
+                .padding(.vertical, 4)
+
+                if viewModel.isOAuthLoading {
+                    ProgressView()
+                        .progressViewStyle(.circular)
+                        .scaleEffect(0.8)
+                }
+            }
         }
     }
 

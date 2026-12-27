@@ -642,4 +642,62 @@ public final class APIClient: Sendable {
         try validateResponse(response, data: data)
         KeychainService.shared.delete(key: "reelmind_api_token")
     }
+
+    // MARK: - OAuth Endpoints
+
+    public func authenticateWithApple(identityToken: String, authorizationCode: String? = nil, fullName: String? = nil, email: String? = nil) async throws -> Bool {
+        let url = try makeURL(path: "/api/auth/oauth/apple")
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+
+        let payload: [String: Any] = [
+            "identity_token": identityToken,
+            "authorization_code": authorizationCode ?? "",
+            "full_name": fullName ?? "",
+            "email": email ?? ""
+        ]
+        request.httpBody = try JSONSerialization.data(withJSONObject: payload)
+
+        let (data, response) = try await executeData(for: request)
+        guard let httpResponse = response as? HTTPURLResponse else {
+            throw ReelMindError.invalidResponse(statusCode: -1)
+        }
+
+        guard (200...299).contains(httpResponse.statusCode) else {
+            if let errorObj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+               let detail = errorObj["detail"] as? String {
+                throw ReelMindError.serverError(message: detail)
+            }
+            throw ReelMindError.invalidResponse(statusCode: httpResponse.statusCode)
+        }
+
+        struct AppleAuthResponse: Codable {
+            let success: Bool
+            let token: String?
+            let message: String?
+        }
+
+        let decoded = try JSONDecoder().decode(AppleAuthResponse.self, from: data)
+        if let token = decoded.token, !token.isEmpty {
+            KeychainService.shared.save(key: "reelmind_api_token", value: token)
+            return true
+        }
+        return decoded.success
+    }
+
+    public func buildOAuthStartURL(provider: String) throws -> URL {
+        let base = currentBaseURL.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        guard !base.isEmpty,
+              let baseURL = URL(string: base) else {
+            throw ReelMindError.invalidURL
+        }
+        var components = URLComponents(url: baseURL, resolvingAgainstBaseURL: false)!
+        components.path = "/api/auth/oauth/\(provider)/start"
+        components.queryItems = [URLQueryItem(name: "redirect_uri", value: "reelmind://oauth-callback")]
+        guard let url = components.url else {
+            throw ReelMindError.invalidURL
+        }
+        return url
+    }
 }

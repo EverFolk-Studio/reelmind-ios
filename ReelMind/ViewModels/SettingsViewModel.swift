@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import AuthenticationServices
 
 @Observable
 @MainActor
@@ -20,6 +21,54 @@ public final class SettingsViewModel {
 
     // Push Notifications
     public var notificationsEnabled: Bool = false
+
+    // OAuth
+    public var isOAuthLoading: Bool = false
+
+    public enum OAuthProvider: String, CaseIterable, Identifiable {
+        case apple = "apple"
+        case google = "google"
+        case github = "github"
+
+        public var id: String { rawValue }
+    }
+
+    public func handleAppleSignIn(_ result: Result<ASAuthorization, Error>) async {
+        isOAuthLoading = true
+        defer { isOAuthLoading = false }
+
+        switch result {
+        case .success(let authorization):
+            if let appleIDCredential = authorization.credential as? ASAuthorizationAppleIDCredential {
+                do {
+                    let success = try await OAuthService.signInWithApple(credential: appleIDCredential)
+                    if !success {
+                        serverStatusMessage = "Error en la autenticación con Apple."
+                    }
+                } catch {
+                    serverStatusMessage = "Error en Sign in with Apple: \(error.localizedDescription)"
+                }
+            } else {
+                serverStatusMessage = "Credenciales de Apple no disponibles."
+            }
+        case .failure(let error):
+            serverStatusMessage = "Error en la sesión de Apple: \(error.localizedDescription)"
+        }
+    }
+
+    public func signInWithOAuth(provider: String) async {
+        isOAuthLoading = true
+        defer { isOAuthLoading = false }
+
+        do {
+            let success = try await OAuthService.signInWithWebOAuth(provider: provider)
+            if !success {
+                serverStatusMessage = "No se completó la autenticación con \(provider)."
+            }
+        } catch {
+            serverStatusMessage = "Error en OAuth \(provider): \(error.localizedDescription)"
+        }
+    }
 
     public var isTesting: Bool = false
     public var connectionSuccess: Bool? = nil

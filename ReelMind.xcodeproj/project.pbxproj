@@ -22,6 +22,7 @@
 		26F5D84CE30B88B49D57D35B /* Organization.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C83CCEA210FEEF39FA032D8 /* Organization.swift */; };
 		29135C082B518D5408D4B0A6 /* AppLockView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DECC11B268B7680EF6D67DB /* AppLockView.swift */; };
 		2EC3B909763B0C1FE6140276 /* IngestionViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B1309F78AD30D79BAED04C0 /* IngestionViewModel.swift */; };
+		30A643322836DD5E04F111F8 /* OAuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6D78B6D468F93A9FC61AE5D /* OAuthService.swift */; };
 		31A04A8F3AEDE28756A81C67 /* ToolCatalogStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21E3E40800C21795EAD27504 /* ToolCatalogStore.swift */; };
 		33230379349C77DBEF1FF27C /* CloudKitSharingService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14537B02BC2483FAECC37EA4 /* CloudKitSharingService.swift */; };
 		35EF8D86A82A9430F1D97628 /* LocalVaultService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A204BB9EA56AF8E498661E6 /* LocalVaultService.swift */; };
@@ -90,6 +91,7 @@
 		C57781A83B7C9BD592B1A594 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5743F77523A578756A34D48C /* AppSettings.swift */; };
 		C61BAEB81839D7B705381CA1 /* CrashDiagnosticsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5038FD2E1C9A349D9A9F77F7 /* CrashDiagnosticsService.swift */; };
 		C625F9BBB3975D61B8D7D5F7 /* ReviewPromptService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CDCC6EB4B487DFA88880CA8 /* ReviewPromptService.swift */; };
+		D0E518F57BDD3CFBAD9578B2 /* OAuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6D78B6D468F93A9FC61AE5D /* OAuthService.swift */; };
 		D171F43A35D61AB9EC3B5142 /* NeoBrutalismTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C8D2674C6588108C5ECC2E5 /* NeoBrutalismTheme.swift */; };
 		D372948ECEE3C0F6180E8FD9 /* PlatformIconView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54347D066E4D223387BCE8E8 /* PlatformIconView.swift */; };
 		DD157C5BCF19427E7CC8A026 /* CloudKitSyncService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64CE6EC88FF8EA87FABD7863 /* CloudKitSyncService.swift */; };
@@ -198,6 +200,7 @@
 		B448A752FB0035F206432D6F /* KeychainService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainService.swift; sourceTree = "<group>"; };
 		B557C25AA2E60FCEDA4A43FD /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		B651CAAE12888CBC8E7A1F14 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		B6D78B6D468F93A9FC61AE5D /* OAuthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OAuthService.swift; sourceTree = "<group>"; };
 		BA524EFB0A484C0424DE2309 /* AnalyticsService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalyticsService.swift; sourceTree = "<group>"; };
 		BC27D87948011DF9B7641676 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		C01CB16D07F63E26A7D02636 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
@@ -267,6 +270,7 @@
 				B448A752FB0035F206432D6F /* KeychainService.swift */,
 				6A204BB9EA56AF8E498661E6 /* LocalVaultService.swift */,
 				D738232A635EF6972245C363 /* NotificationService.swift */,
+				B6D78B6D468F93A9FC61AE5D /* OAuthService.swift */,
 				9447D545C7960755DFF73379 /* OrganizationLogoStore.swift */,
 				FD6C7318DD2145AD5749F326 /* ReelMindError.swift */,
 				5CDCC6EB4B487DFA88880CA8 /* ReviewPromptService.swift */,
@@ -629,6 +633,7 @@
 				933D7BC70FEABBB93A2B8B50 /* KeychainService.swift in Sources */,
 				35EF8D86A82A9430F1D97628 /* LocalVaultService.swift in Sources */,
 				584E5D70306529735120A274 /* NotificationService.swift in Sources */,
+				D0E518F57BDD3CFBAD9578B2 /* OAuthService.swift in Sources */,
 				26F5D84CE30B88B49D57D35B /* Organization.swift in Sources */,
 				A8EF20EEF4BB2A957F3373D8 /* OrganizationLogoStore.swift in Sources */,
 				75DB2A9454540EB4D92B9F6C /* PromptVariation.swift in Sources */,
@@ -676,6 +681,7 @@
 				1D25E9C771C30C39602F6A1A /* ManageReelToolsSheet.swift in Sources */,
 				D171F43A35D61AB9EC3B5142 /* NeoBrutalismTheme.swift in Sources */,
 				55337159F54B3D4659910CC2 /* NotificationService.swift in Sources */,
+				30A643322836DD5E04F111F8 /* OAuthService.swift in Sources */,
 				B74FE61EF7236700CAD650C0 /* Organization.swift in Sources */,
 				C5485D67F3784B92E619DE3C /* OrganizationBadgeView.swift in Sources */,
 				0DACB6FAF5BA2E82F5DA70EC /* OrganizationLogoStore.swift in Sources */,
