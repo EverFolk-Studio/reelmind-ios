@@ -4,150 +4,30 @@ import StoreKit
 public struct CloudSubscriptionView: View {
     @Environment(SubscriptionService.self) private var subscriptionService
     @Environment(\.dismiss) private var dismiss
-    @State private var showRestoreSuccess = false
     @State private var hasTrackedPaywallView = false
-    @State private var useServerMode = false
-    @State private var serverURL = "https://reelmind.everfolkstudio.es"
-    
+    @State private var useServerMode = UserDefaults.appGroup.bool(forKey: "reelmind_use_server_mode")
+
     public init() {}
-    
+
     public var body: some View {
         NavigationStack {
-            Form {
-                // Cloud subscription card section
-                Section {
-                    if subscriptionService.isLoading {
-                        ProgressView()
-                            .frame(maxWidth: .infinity, minHeight: 150)
-                    } else if let product = subscriptionService.cloudProduct {
-                        // Price card
-                        VStack(alignment: .center, spacing: 12) {
-                            Text("ReelMind Cloud")
-                                .font(.title2.bold())
-                            Text("Sincronización y análisis IA gestionado en la nube")
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                                .multilineTextAlignment(.center)
-                                .padding(.horizontal, 4)
-                            
-                            // Price display
-                            HStack(alignment: .center, spacing: 8) {
-                                Text(product.displayPrice)
-                                    .font(.system(size: 34, weight: .bold, design: .default))
-                                Text("/ mes")
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
-                            }
-                            
-                            Text("Suscripción mensual auto-renovable")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .multilineTextAlignment(.center)
-                        }
-                        .padding()
-                        .frame(minWidth: 0, minHeight: 150)
-                        .background(.ultraThinMaterial)
-                        .clipShape(RoundedRectangle(cornerRadius: 16))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 16)
-                                .strokeBorder(.tertiary, lineWidth: 1)
-                        )
-                        
-                        // CTA Button
-                        if !subscriptionService.isCloudSubscribed {
-                            Button(action: {
-                                Task {
-                                        let success = await subscriptionService.purchaseCloudMonthly()
-                                        if success {
-                                            // Subscription purchased successfully
-                                        }
-                                    }
-                            }) {
-                                HStack {
-                                    Text("Suscribirse")
-                                        .font(.headline)
-                                    Image(systemName: "checkmark")
-                                }
-                            }
-                            .buttonStyle(.borderedProminent)
-                            .controlSize(.large)
-                            .disabled(subscriptionService.isLoading)
-                        } else {
-                            HStack(spacing: 8) {
-                                Image(systemName: "checkmark.seal.fill")
-                                    .foregroundStyle(.green)
-                                    .font(.title2)
-                                Text("Suscripción activa")
-                                    .font(.headline)
-                                    .foregroundStyle(.green)
-                            }
-                            .padding()
-                            .background(.green.opacity(0.1))
-                            .clipShape(RoundedRectangle(cornerRadius: 16))
-                        }
-                    } else {
-                        VStack(alignment: .center) {
-                            Image(systemName: "questionmark.circle.fill")
-                                .foregroundStyle(.secondary)
-                                .font(.largeTitle)
-                            Text("Producto no disponible")
-                                .font(.headline)
-                            Text("No se pudieron cargar los productos de suscripción. Por favor, inténtelo de nuevo más tarde.")
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                                .multilineTextAlignment(.center)
-                        }
+            ScrollView {
+                VStack(spacing: 20) {
+                    heroHeader
+
+                    benefitsSection
+
+                    comparisonCard
+
+                    if subscriptionService.isCloudSubscribed {
+                        activeSubscriptionCard
                     }
                 }
-                
-                // Restore Purchases section
-                Section {
-                    Button("Restaurar compras") {
-                        Task {
-                            await subscriptionService.restorePurchases()
-                        }
-                    }
-                    .foregroundStyle(.blue)
-                } header: {
-                    Text("Restaurar compras anteriores")
-                }
-                
-                // Server sync section
-                Section {
-                    Toggle("Usar servidor ReelMind Cloud", isOn: $useServerMode)
-                        .onChange(of: useServerMode) { _, isOn in
-                            if isOn {
-                                serverURL = "https://reelmind.everfolkstudio.es"
-                                Task {
-                                    await SubscriptionService.shared.syncSubscriptionWithServer()
-                                }
-                            }
-                        }
-                } header: {
-                    Text("Modo Servidor")
-                }
-                
-                // Legal section
-                Section {
-                    HStack {
-                        Link("Política de Privacidad", destination: SupportContact.privacyPolicyURL)
-                            .font(.footnote)
-                            .foregroundStyle(.blue)
-                        Spacer()
-                        Link("Términos de Uso", destination: SupportContact.termsOfServiceURL)
-                            .font(.footnote)
-                            .foregroundStyle(.blue)
-                    }
-                    .padding(.vertical, 4)
-                    
-                    // Auto-renewal notice
-                    Text("La suscripción se renueva automáticamente cada mes. Puedo cancelar en cualquier momento desde la configuración de mi Apple ID.")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 4)
-                }
+                .padding(.horizontal, 20)
+                .padding(.top, 12)
+                .padding(.bottom, 24)
             }
+            .background(Color(.systemGroupedBackground))
             .navigationTitle("ReelMind Cloud")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -155,16 +35,273 @@ public struct CloudSubscriptionView: View {
                     Button("Cerrar") { dismiss() }
                 }
             }
-            .onChange(of: subscriptionService.isCloudSubscribed) { _, isSubscribed in
-                if isSubscribed {
-                    // User is now subscribed, dismiss or handle accordingly
-                }
+            .safeAreaInset(edge: .bottom) {
+                bottomPaywallBar
             }
             .onAppear {
                 guard !hasTrackedPaywallView else { return }
                 hasTrackedPaywallView = true
                 AnalyticsService.shared.track(.paywallViewed, metadata: ["surface": "cloud_subscription"])
             }
+        }
+    }
+
+    // MARK: - Hero
+
+    private var heroHeader: some View {
+        VStack(spacing: 14) {
+            ZStack {
+                Circle()
+                    .fill(
+                        LinearGradient(
+                            colors: [Color.accentColor.opacity(0.28), Color.blue.opacity(0.16)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .frame(width: 76, height: 76)
+
+                Image(systemName: "icloud.fill")
+                    .font(.system(size: 34, weight: .semibold))
+                    .foregroundStyle(Color.accentColor)
+            }
+
+            VStack(spacing: 6) {
+                Text("Olvídate de configurar APIs")
+                    .font(.title2.bold())
+                    .multilineTextAlignment(.center)
+
+                Text("Analiza cualquier Reel, TikTok o vídeo de YouTube en segundos con nuestro servidor IA gestionado y accede desde todos tus dispositivos.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.vertical, 8)
+    }
+
+    // MARK: - Benefits
+
+    private var benefitsSection: some View {
+        VStack(spacing: 12) {
+            BenefitRow(
+                icon: "bolt.fill",
+                tint: .orange,
+                title: "IA lista desde el primer segundo",
+                subtitle: "Sin crear cuentas en Google AI Studio ni gestionar claves API manualmente."
+            )
+            BenefitRow(
+                icon: "film.stack.fill",
+                tint: .purple,
+                title: "Extracción multimedia completa",
+                subtitle: "Procesado en servidor de audio, transcripción, pasos y prompts incluso en vídeos largos."
+            )
+            BenefitRow(
+                icon: "person.2.fill",
+                tint: .blue,
+                title: "Espacios compartidos y WebApp",
+                subtitle: "Sincroniza tu bóveda con Apple, Google o GitHub y colabora en colecciones compartidas."
+            )
+            BenefitRow(
+                icon: "lock.shield.fill",
+                tint: .green,
+                title: "Tu bóveda siempre segura",
+                subtitle: "Conexión cifrada, exportación en Markdown cuando quieras y cancelación en 1 clic."
+            )
+        }
+    }
+
+    // MARK: - Comparison
+
+    private var comparisonCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("¿Qué incluye frente al modo gratuito?")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .textCase(.uppercase)
+
+            VStack(spacing: 8) {
+                ComparisonLine(label: "Clave API de Gemini", free: "Tu propia clave", cloud: "Incluida")
+                Divider()
+                ComparisonLine(label: "Servidor y mantenimiento", free: "Manual", cloud: "Gestionado 24/7")
+                Divider()
+                ComparisonLine(label: "Acceso Web + Espacios de equipo", free: "Solo iCloud", cloud: "Incluido")
+            }
+            .padding(14)
+            .background(Color(.secondarySystemGroupedBackground))
+            .clipShape(RoundedRectangle(cornerRadius: 14))
+        }
+    }
+
+    // MARK: - Active State
+
+    private var activeSubscriptionCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 10) {
+                Image(systemName: "checkmark.seal.fill")
+                    .foregroundStyle(.green)
+                    .font(.title2)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("ReelMind Cloud activo")
+                        .font(.headline)
+                    Text("Tu suscripción está verificada y lista para usar.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+
+            Toggle("Usar servidor ReelMind Cloud", isOn: $useServerMode)
+                .onChange(of: useServerMode) { _, isOn in
+                    UserDefaults.appGroup.set(isOn, forKey: "reelmind_use_server_mode")
+                    if isOn {
+                        UserDefaults.appGroup.set("https://reelmind.everfolkstudio.es", forKey: "reelmind_server_url")
+                        Task {
+                            await SubscriptionService.shared.syncSubscriptionWithServer()
+                        }
+                    }
+                }
+        }
+        .padding(16)
+        .background(Color.green.opacity(0.1))
+        .overlay(
+            RoundedRectangle(cornerRadius: 14)
+                .strokeBorder(Color.green.opacity(0.3), lineWidth: 1)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 14))
+    }
+
+    // MARK: - Bottom CTA
+
+    private var bottomPaywallBar: some View {
+        VStack(spacing: 10) {
+            if subscriptionService.isLoading {
+                ProgressView("Conectando con App Store...")
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+            } else if let product = subscriptionService.cloudProduct {
+                if !subscriptionService.isCloudSubscribed {
+                    VStack(spacing: 4) {
+                        HStack(alignment: .firstTextBaseline, spacing: 4) {
+                            Text(product.displayPrice)
+                                .font(.title2.bold())
+                            Text("/ mes")
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
+                        Text("Suscripción mensual · Cancela cuando quieras")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+
+                    Button {
+                        Task {
+                            _ = await subscriptionService.purchaseCloudMonthly()
+                        }
+                    } label: {
+                        Text("Activar ReelMind Cloud")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 6)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+                }
+            } else {
+                VStack(spacing: 6) {
+                    Text("No se pudo cargar el precio desde App Store")
+                        .font(.subheadline.weight(.medium))
+                    Button("Reintentar") {
+                        Task { await subscriptionService.loadProducts() }
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                }
+            }
+
+            HStack(spacing: 16) {
+                Button("Restaurar compras") {
+                    Task { await subscriptionService.restorePurchases() }
+                }
+                .font(.footnote)
+
+                Text("·").foregroundStyle(.secondary)
+
+                Link("Privacidad", destination: SupportContact.privacyPolicyURL)
+                    .font(.footnote)
+
+                Text("·").foregroundStyle(.secondary)
+
+                Link("Términos", destination: SupportContact.termsOfServiceURL)
+                    .font(.footnote)
+            }
+
+            Text("Pago en tu Apple ID al confirmar. Renovación automática mensual salvo cancelación 24 h antes en Ajustes de Apple ID.")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 12)
+        .padding(.bottom, 10)
+        .background(.ultraThinMaterial)
+        .overlay(alignment: .top) {
+            Divider()
+        }
+    }
+}
+
+private struct BenefitRow: View {
+    let icon: String
+    let tint: Color
+    let title: String
+    let subtitle: String
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 14) {
+            Image(systemName: icon)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(tint)
+                .frame(width: 36, height: 36)
+                .background(tint.opacity(0.14))
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+                Text(subtitle)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Spacer(minLength: 0)
+        }
+        .padding(14)
+        .background(Color(.secondarySystemGroupedBackground))
+        .clipShape(RoundedRectangle(cornerRadius: 14))
+    }
+}
+
+private struct ComparisonLine: View {
+    let label: String
+    let free: String
+    let cloud: String
+
+    var body: some View {
+        HStack {
+            Text(label)
+                .font(.caption)
+                .foregroundStyle(.primary)
+            Spacer()
+            Text(free)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .frame(width: 82, alignment: .trailing)
+            Text(cloud)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Color.accentColor)
+                .frame(width: 96, alignment: .trailing)
         }
     }
 }
