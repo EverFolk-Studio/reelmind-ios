@@ -119,8 +119,12 @@ public final class AppLockService {
                 SecurityAuditLogger.shared.log(event: "Biometric unlock failed or cancelled: \(error.localizedDescription)", severity: .warning)
             }
         } else {
-            // No biometrics or passcode enrolled on device
-            self.isLocked = false
+            // Fail closed: without an enrolled passcode/biometry the owner cannot prove identity,
+            // so the vault must remain locked instead of silently unlocking.
+            self.isLocked = true
+            self.isPermissionDenied = false
+            self.authenticationError = "No se pudo desbloquear: configura primero el código de tu dispositivo (y Face ID o Touch ID) en Ajustes de iOS. ReelMind permanece bloqueado por seguridad."
+            SecurityAuditLogger.shared.log(event: "Biometric unlock blocked: device owner authentication unavailable.", severity: .critical)
         }
     }
 }

@@ -1035,6 +1035,104 @@ struct ReelMindTests {
         defaults.set(false, forKey: "reelmind_use_server_mode")
         #expect(CrashDiagnosticsService.shouldCheckServerHealth(defaults: defaults) == false)
     }
+
+    // MARK: - Security Phase 2: OAuth Provider Allowlist & Login Backoff
+
+    @Test("AuthAdapter OAuth start URL rejects unknown/traversal providers and accepts google/github")
+    func oauthStartURLRejectsDisallowedProviders() throws {
+        let previous = UserDefaults.appGroup.string(forKey: "reelmind_server_url")
+        defer {
+            if let previous {
+                UserDefaults.appGroup.set(previous, forKey: "reelmind_server_url")
+            } else {
+                UserDefaults.appGroup.removeObject(forKey: "reelmind_server_url")
+            }
+        }
+        UserDefaults.appGroup.set("https://valid.example.com", forKey: "reelmind_server_url")
+
+        let adapter = AuthAdapter()
+        for badProvider in ["../admin", "evil", "", "   ", "google/../admin", "google?x=1", "https://evil.example.com"] {
+            do {
+                _ = try adapter.buildOAuthStartURL(provider: badProvider)
+                Issue.record("Expected invalidURL for disallowed provider: \(badProvider)")
+            } catch let error as ReelMindError {
+                if case .invalidURL = error { } else {
+                    Issue.record("Expected invalidURL for \(badProvider), got \(error)")
+                }
+            } catch {
+                Issue.record("Unexpected error for \(badProvider): \(error)")
+            }
+        }
+
+        let google = try adapter.buildOAuthStartURL(provider: "  GoOgLe ", state: "nonce-123")
+        #expect(google.host == "valid.example.com")
+        #expect(google.path == "/api/auth/oauth/google/start")
+        #expect(google.query?.contains("state=nonce-123") == true)
+
+        let github = try adapter.buildOAuthStartURL(provider: "github")
+        #expect(github.path == "/api/auth/oauth/github/start")
+    }
+
+    @Test("LoginBackoffTracker blocks after threshold, applies exponential capped cooldown, and resets on success")
+    func loginBackoffTrackerEnforcesCooldownAndResets() async throws {
+        let clock = MutableDateClock(Date(timeIntervalSince1970: 1_000))
+        let tracker = LoginBackoffTracker(
+            failureThreshold: 3,
+            baseDelay: 2,
+            maxDelay: 30,
+            now: { clock.now() }
+        )
+
+        // Below threshold: failures recorded, no cooldown yet.
+        #expect(await tracker.recordFailure() == 0)
+        #expect(await tracker.recordFailure() == 0)
+        #expect(await tracker.remainingCooldown() == 0)
+        try await tracker.throwIfCoolingDown()
+
+        // 3rd consecutive failure: 2s cooldown.
+        #expect(await tracker.recordFailure() == 2)
+        #expect(await tracker.remainingCooldown() == 2)
+        do {
+            try await tracker.throwIfCoolingDown()
+            Issue.record("Expected cooldown error during active backoff")
+        } catch let error as ReelMindError {
+            if case .tooManyAttempts(let retryAfter) = error {
+                #expect(retryAfter == 2)
+            } else {
+                Issue.record("Expected tooManyAttempts, got \(error)")
+            }
+        }
+
+        // Still blocked mid-cooldown.
+        clock.advance(1)
+        #expect(await tracker.remainingCooldown() == 1)
+        do {
+            try await tracker.throwIfCoolingDown()
+            Issue.record("Expected cooldown error 1s into backoff")
+        } catch let error as ReelMindError {
+            if case .tooManyAttempts = error { } else {
+                Issue.record("Expected tooManyAttempts, got \(error)")
+            }
+        }
+
+        // After cooldown expires, attempts are allowed again; next failures escalate 4s, 8s, 16s, 30s cap.
+        clock.advance(1)
+        try await tracker.throwIfCoolingDown()
+        #expect(await tracker.remainingCooldown() == 0)
+        #expect(await tracker.recordFailure() == 4)
+        #expect(await tracker.recordFailure() == 8)
+        #expect(await tracker.recordFailure() == 16)
+        #expect(await tracker.recordFailure() == 30)
+        #expect(await tracker.recordFailure() == 30)
+        #expect(await tracker.remainingCooldown() == 30)
+
+        // Successful login resets counter and clears cooldown.
+        await tracker.recordSuccess()
+        #expect(await tracker.remainingCooldown() == 0)
+        try await tracker.throwIfCoolingDown()
+        #expect(await tracker.recordFailure() == 0)
+        #expect(await tracker.remainingCooldown() == 0)
+    }
 }
 
     @Test("SubscriptionService cloudMonthlyProductID constant")
@@ -1044,6 +1142,27 @@ struct ReelMindTests {
     }
 
 // MARK: - VaultStore Seam Test Doubles
+
+private final class MutableDateClock: @unchecked Sendable {
+    private let lock = NSLock()
+    private var current: Date
+
+    init(_ date: Date) {
+        self.current = date
+    }
+
+    func now() -> Date {
+        lock.lock()
+        defer { lock.unlock() }
+        return current
+    }
+
+    func advance(_ seconds: TimeInterval) {
+        lock.lock()
+        current = current.addingTimeInterval(seconds)
+        lock.unlock()
+    }
+}
 
 private final class VaultCallRecorder: @unchecked Sendable {
     private let lock = NSLock()

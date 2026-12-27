@@ -9,6 +9,7 @@ public enum ReelMindError: LocalizedError, Sendable {
     case decodingError(message: String)
     case networkUnavailable
     case cloudKitError(message: String)
+    case tooManyAttempts(retryAfter: TimeInterval)
 
     public var errorDescription: String? {
         let isSpanish = Locale.current.language.languageCode?.identifier == "es"
@@ -62,6 +63,11 @@ public enum ReelMindError: LocalizedError, Sendable {
                 : "Network connection unavailable. Please check your connectivity."
         case .cloudKitError(let message):
             return isSpanish ? "Error de CloudKit: \(message)" : "CloudKit Error: \(message)"
+        case .tooManyAttempts(let retryAfter):
+            let seconds = max(1, Int(ceil(retryAfter)))
+            return isSpanish
+                ? "Demasiados intentos fallidos. Espera \(seconds) segundos antes de volver a intentarlo."
+                : "Too many failed login attempts. Please wait \(seconds) seconds before trying again."
         }
     }
 }
