@@ -116,17 +116,35 @@ public struct CloudSubscriptionView: View {
 
     private var comparisonCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("¿Qué incluye frente al modo gratuito?")
+            Text("Gratis vs ReelMind Cloud")
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(.secondary)
                 .textCase(.uppercase)
 
-            VStack(spacing: 8) {
-                ComparisonLine(label: "Clave API de Gemini", free: "Tu propia clave", cloud: "Incluida")
+            VStack(spacing: 10) {
+                HStack {
+                    Text("Función")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Text("Gratis")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 84, alignment: .trailing)
+                    Text("Cloud")
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(Color.accentColor)
+                        .frame(width: 88, alignment: .trailing)
+                }
+
                 Divider()
-                ComparisonLine(label: "Servidor y mantenimiento", free: "Manual", cloud: "Gestionado 24/7")
+                ComparisonLine(label: "Clave IA de Gemini", free: "Tu clave API", cloud: "Incluida")
                 Divider()
-                ComparisonLine(label: "Acceso Web + Espacios de equipo", free: "Solo iCloud", cloud: "Incluido")
+                ComparisonLine(label: "Servidor", free: "Manual", cloud: "Gestionado")
+                Divider()
+                ComparisonLine(label: "Acceso desde Web", free: "No", cloud: "Incluido")
+                Divider()
+                ComparisonLine(label: "Espacios de equipo", free: "Solo iCloud", cloud: "Web + iOS")
             }
             .padding(14)
             .background(Color(.secondarySystemGroupedBackground))
@@ -297,11 +315,11 @@ private struct ComparisonLine: View {
             Text(free)
                 .font(.caption)
                 .foregroundStyle(.secondary)
-                .frame(width: 82, alignment: .trailing)
+                .frame(width: 84, alignment: .trailing)
             Text(cloud)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(Color.accentColor)
-                .frame(width: 96, alignment: .trailing)
+                .frame(width: 88, alignment: .trailing)
         }
     }
 }
