@@ -84,7 +84,11 @@ public final class SubscriptionService {
         do {
             try await AppStore.sync()
             await refreshEntitlements()
-            statusMessage = "Compras restauradas correctamente"
+            if isCloudSubscribed {
+                statusMessage = "Suscripción activa restaurada correctamente"
+            } else {
+                statusMessage = "No hay suscripción activa a ReelMind Cloud"
+            }
         } catch {
             statusMessage = "Error al restaurar compras: \(error.localizedDescription)"
         }

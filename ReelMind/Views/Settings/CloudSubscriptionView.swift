@@ -237,11 +237,32 @@ public struct CloudSubscriptionView: View {
                 }
             }
 
+            if let message = subscriptionService.statusMessage, !message.isEmpty {
+                HStack(alignment: .top, spacing: 8) {
+                    Image(systemName: statusIconName(for: message))
+                        .foregroundStyle(statusIconColor(for: message))
+                        .font(.footnote.weight(.semibold))
+                    Text(message)
+                        .font(.footnote)
+                        .foregroundStyle(.primary)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(statusIconColor(for: message).opacity(0.12))
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .accessibilityElement(children: .combine)
+            }
+
             HStack(spacing: 16) {
                 Button("Restaurar compras") {
                     Task { await subscriptionService.restorePurchases() }
                 }
                 .font(.footnote)
+                .disabled(subscriptionService.isLoading)
 
                 Text("·").foregroundStyle(.secondary)
 
@@ -265,6 +286,26 @@ public struct CloudSubscriptionView: View {
         .background(.ultraThinMaterial)
         .overlay(alignment: .top) {
             Divider()
+        }
+    }
+
+    private func statusIconName(for message: String) -> String {
+        if message.hasPrefix("Error") {
+            return "exclamationmark.triangle.fill"
+        } else if subscriptionService.isCloudSubscribed {
+            return "checkmark.circle.fill"
+        } else {
+            return "info.circle"
+        }
+    }
+
+    private func statusIconColor(for message: String) -> Color {
+        if message.hasPrefix("Error") {
+            return .red
+        } else if subscriptionService.isCloudSubscribed {
+            return .green
+        } else {
+            return .secondary
         }
     }
 }
