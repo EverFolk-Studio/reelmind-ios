@@ -5,6 +5,8 @@ import UIKit
 struct DataPrivacySection: View {
     @Bindable var viewModel: SettingsViewModel
     @Environment(\.openURL) private var openURL
+    @AppStorage(AnalyticsService.enabledDefaultsKey, store: UserDefaults.appGroup)
+    private var analyticsEnabled = true
     @State private var cacheCleanupMessage: String?
 
     var body: some View {
@@ -89,6 +91,16 @@ struct DataPrivacySection: View {
             Text("Storage & Cache")
         } footer: {
             Text("Elimina la caché de red y los archivos de backup temporales sin afectar a tu bóveda.")
+        }
+
+        Section {
+            Toggle(isOn: $analyticsEnabled) {
+                Label("Estadísticas anónimas locales", systemImage: "chart.bar.xaxis")
+            }
+        } header: {
+            Text("Privacidad")
+        } footer: {
+            Text("Solo se registran contadores anónimos en este dispositivo (sin URLs, títulos, correos ni datos personales). Puedes desactivarlo en cualquier momento.")
         }
 
         Section {

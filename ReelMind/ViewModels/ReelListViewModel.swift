@@ -62,10 +62,27 @@ public final class ReelListViewModel {
 
     private let repository: VaultRepository
     private let pageSize: Int
+    private let analytics: AnalyticsService
+    private let reviewPrompt: ReviewPromptService
 
-    public init(repository: VaultRepository = .shared, pageSize: Int = defaultPageSize) {
+    public init(
+        repository: VaultRepository = .shared,
+        pageSize: Int = defaultPageSize,
+        analytics: AnalyticsService? = nil,
+        reviewPrompt: ReviewPromptService? = nil
+    ) {
         self.repository = repository
         self.pageSize = max(1, pageSize)
+        self.analytics = analytics ?? .shared
+        self.reviewPrompt = reviewPrompt ?? .shared
+    }
+
+    /// Called after a reel has been successfully analyzed and saved to the
+    /// vault. Records the anonymous funnel success event and advances the
+    /// review-prompt milestone counter.
+    public func recordAnalyzedReelSaved() {
+        analytics.track(.ingestSucceeded, metadata: ["surface": "vault"])
+        reviewPrompt.recordPositiveMilestone()
     }
 
     private func invalidateFilteredReelsCache() {

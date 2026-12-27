@@ -70,7 +70,15 @@ public final class SettingsViewModel {
     public var latestAutoBackupDate: Date? = nil
     public var showRestoreAutoBackupConfirmation: Bool = false
 
-    public init() {
+    let analyticsService: AnalyticsService
+    let reviewPromptService: ReviewPromptService
+
+    public init(
+        analyticsService: AnalyticsService? = nil,
+        reviewPromptService: ReviewPromptService? = nil
+    ) {
+        self.analyticsService = analyticsService ?? .shared
+        self.reviewPromptService = reviewPromptService ?? .shared
         loadSettings()
     }
 

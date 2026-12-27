@@ -4,8 +4,12 @@ import Foundation
 
 extension SettingsViewModel {
     public func prepareExport() async {
-        self.exportedMarkdown = await LocalVaultService.shared.exportVaultAsMarkdown()
+        let markdown = await LocalVaultService.shared.exportVaultAsMarkdown()
+        guard !markdown.isEmpty else { return }
+        self.exportedMarkdown = markdown
         self.showExportSheet = true
+        analyticsService.track(.vaultExported, metadata: ["surface": "markdown"])
+        reviewPromptService.recordPositiveMilestone()
     }
 
     public func prepareFullBackup() async {

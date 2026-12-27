@@ -1,7 +1,10 @@
 import SwiftUI
+import StoreKit
 
 public struct MainTabView: View {
     @AppStorage("selectedTab") private var selectedTab: Int = 0
+    @Environment(\.requestReview) private var requestReview
+    @State private var reviewPromptService = ReviewPromptService.shared
 
     public init() {}
 
@@ -48,5 +51,11 @@ public struct MainTabView: View {
             }
         }
         .tint(Color("AccentColor"))
+        .onChange(of: reviewPromptService.pendingReviewRequest) { _, isPending in
+            guard isPending else { return }
+            requestReview()
+            AnalyticsService.shared.track(.reviewRequested, metadata: ["surface": "root"])
+            reviewPromptService.consumePendingReviewRequest()
+        }
     }
 }

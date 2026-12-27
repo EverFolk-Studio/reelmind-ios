@@ -82,11 +82,14 @@ public struct IngestionSheetView: View {
 
                     // Action Button
                     Button {
+                        AnalyticsService.shared.track(.ingestStarted, metadata: ["surface": "ingestion_sheet"])
                         Task {
                             let success = await viewModel.analyze()
                             if success {
                                 onCompleted()
                                 dismiss()
+                            } else {
+                                AnalyticsService.shared.track(.ingestFailed, metadata: ["surface": "ingestion_sheet"])
                             }
                         }
                     } label: {

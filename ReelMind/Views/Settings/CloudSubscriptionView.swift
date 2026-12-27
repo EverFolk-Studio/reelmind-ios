@@ -5,6 +5,7 @@ public struct CloudSubscriptionView: View {
     @Environment(SubscriptionService.self) private var subscriptionService
     @Environment(\.dismiss) private var dismiss
     @State private var showRestoreSuccess = false
+    @State private var hasTrackedPaywallView = false
     @State private var useServerMode = false
     @State private var serverURL = "https://reelmind.everfolkstudio.es"
     
@@ -158,6 +159,11 @@ public struct CloudSubscriptionView: View {
                 if isSubscribed {
                     // User is now subscribed, dismiss or handle accordingly
                 }
+            }
+            .onAppear {
+                guard !hasTrackedPaywallView else { return }
+                hasTrackedPaywallView = true
+                AnalyticsService.shared.track(.paywallViewed, metadata: ["surface": "cloud_subscription"])
             }
         }
     }

@@ -556,8 +556,10 @@ public final class VaultRepository: Sendable {
     }
 
     public func askVault(question: String, orgId: String? = nil) async throws -> (answer: String, citations: [VaultCitation]) {
-        if isServerModeEnabled {
+        let serverMode = isServerModeEnabled
+        if serverMode {
             let res = try await APIClient.shared.askVault(question: question, orgId: orgId)
+            AnalyticsService.shared.track(.askVaultUsed, metadata: ["mode": "server"])
             return (res.answer, res.citations)
         } else {
             let reels = await LocalVaultService.shared.loadReels()
@@ -568,6 +570,7 @@ public final class VaultRepository: Sendable {
                 citations.append(VaultCitation(reelId: reel.id, title: reel.title, platform: reel.platform, tools: reel.aiTools))
             }
             let answer = try await GeminiService.shared.askVault(question: question, vaultContext: context)
+            AnalyticsService.shared.track(.askVaultUsed, metadata: ["mode": "local"])
             return (answer, citations)
         }
     }
@@ -630,6 +633,7 @@ public final class VaultRepository: Sendable {
         OrganizationLogoStore.shared.purgeAllLogos()
         await MainActor.run {
             HiddenContentStore.shared.clearAll()
+            ReviewPromptService.shared.reset()
         }
 
         let appGroupDefaults = UserDefaults.appGroup
@@ -643,7 +647,11 @@ public final class VaultRepository: Sendable {
             "reelmind_blocked_authors",
             "reelmind_api_token",
             "gemini_api_key",
-            "reelmind_gemini_api_key"
+            "reelmind_gemini_api_key",
+            "reelmind_selected_tab",
+            "selectedTab",
+            ReviewPromptService.milestonesDefaultsKey,
+            ReviewPromptService.lastReviewRequestDefaultsKey
         ]
         for key in keysToRemove {
             appGroupDefaults.removeObject(forKey: key)

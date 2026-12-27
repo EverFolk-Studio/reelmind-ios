@@ -6,9 +6,15 @@ import UIKit
 @testable import ReelMind
 
 // Mock provider for testing
+private struct RecordedAnalyticsEvent: Sendable {
+    let event: AnalyticsEvent
+    let metadata: [String: String]
+}
+
 private final class MockAnalyticsProvider: AnalyticsProvider, @unchecked Sendable {
     private let lock = NSLock()
     private var events: [AnalyticsEvent] = []
+    private var payloads: [RecordedAnalyticsEvent] = []
 
     var trackedEvents: [AnalyticsEvent] {
         lock.lock()
@@ -16,9 +22,16 @@ private final class MockAnalyticsProvider: AnalyticsProvider, @unchecked Sendabl
         return events
     }
 
+    var trackedPayloads: [RecordedAnalyticsEvent] {
+        lock.lock()
+        defer { lock.unlock() }
+        return payloads
+    }
+
     func track(event: AnalyticsEvent, metadata: [String: String]) {
         lock.lock()
         events.append(event)
+        payloads.append(RecordedAnalyticsEvent(event: event, metadata: metadata))
         lock.unlock()
     }
 }
@@ -1679,6 +1692,235 @@ struct ReelMindTests {
             attempts += 1
             await Task.yield()
         }
+    }
+
+    // MARK: - Growth Funnel Analytics & Review Prompt Trigger
+
+    @Test("AnalyticsService records all funnel events with allowlisted non-PII metadata only")
+    func analyticsServiceRecordsFunnelEventsWithoutPII() {
+        let suiteName = "reelmind_test_analytics_\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let mockProvider = MockAnalyticsProvider()
+        let service = AnalyticsService(provider: mockProvider, userDefaults: defaults)
+
+        let funnelEvents: [AnalyticsEvent] = [
+            .ingestStarted,
+            .ingestSucceeded,
+            .ingestFailed,
+            .askVaultUsed,
+            .vaultExported,
+            .paywallViewed,
+            .reviewRequested
+        ]
+        let mixedMetadata = [
+            "surface": "vault",
+            "mode": "local",
+            "url": "https://www.instagram.com/reel/private/",
+            "title": "Private Reel Title",
+            "email": "person@example.com",
+            "question": "my private question"
+        ]
+
+        for event in funnelEvents {
+            service.track(event, metadata: mixedMetadata)
+        }
+
+        #expect(mockProvider.trackedEvents == funnelEvents)
+        #expect(mockProvider.trackedPayloads.count == funnelEvents.count)
+        for payload in mockProvider.trackedPayloads {
+            #expect(payload.metadata["surface"] == "vault")
+            #expect(payload.metadata["mode"] == "local")
+            #expect(payload.metadata["url"] == nil)
+            #expect(payload.metadata["title"] == nil)
+            #expect(payload.metadata["email"] == nil)
+            #expect(payload.metadata["question"] == nil)
+            #expect(payload.metadata.keys.allSatisfy { AnalyticsService.allowedMetadataKeys.contains($0) })
+            #expect(!payload.metadata.values.contains { $0.contains("://") || $0.contains("@") })
+        }
+    }
+
+    @Test("AnalyticsService respects local opt-out and drops PII-looking metadata values")
+    func analyticsServiceRespectsOptOutAndDropsUnsafeValues() {
+        let suiteName = "reelmind_test_analytics_optout_\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let mockProvider = MockAnalyticsProvider()
+        let service = AnalyticsService(provider: mockProvider, userDefaults: defaults)
+
+        // Default: enabled for local anonymous counts.
+        #expect(service.isEnabled == true)
+
+        // Unsafe values under allowlisted keys are dropped entirely.
+        service.track(.paywallViewed, metadata: [
+            "surface": "https://example.com/reel?id=123",
+            "reason": "person@example.com",
+            "trigger": "Private Title With Spaces"
+        ])
+        #expect(mockProvider.trackedPayloads.count == 1)
+        #expect(mockProvider.trackedPayloads.first?.metadata.isEmpty == true)
+
+        // Opt-out blocks all events.
+        defaults.set(false, forKey: AnalyticsService.enabledDefaultsKey)
+        #expect(service.isEnabled == false)
+        service.track(.reviewRequested)
+        #expect(mockProvider.trackedPayloads.count == 1)
+
+        // Re-enabling resumes tracking.
+        defaults.set(true, forKey: AnalyticsService.enabledDefaultsKey)
+        #expect(service.isEnabled == true)
+        service.track(.askVaultUsed, metadata: ["mode": "local"])
+        #expect(mockProvider.trackedEvents.last == .askVaultUsed)
+        #expect(mockProvider.trackedPayloads.last?.metadata["mode"] == "local")
+    }
+
+    @Test("ReviewPromptService triggers pendingReviewRequest at threshold and consumes it once")
+    @MainActor
+    func reviewPromptServicePendingTriggerLifecycle() {
+        let suiteName = "reelmind_test_review_pending_\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let service = ReviewPromptService(userDefaults: defaults)
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+
+        #expect(service.pendingReviewRequest == false)
+        #expect(service.recordPositiveMilestone(threshold: 3, cooldownDays: 60, now: start) == false)
+        #expect(service.pendingReviewRequest == false)
+        #expect(service.recordPositiveMilestone(threshold: 3, cooldownDays: 60, now: start) == false)
+        #expect(service.pendingReviewRequest == false)
+
+        // Third achievement reaches threshold and raises the observable trigger.
+        #expect(service.recordPositiveMilestone(threshold: 3, cooldownDays: 60, now: start) == true)
+        #expect(service.pendingReviewRequest == true)
+
+        // Consuming clears the trigger exactly once.
+        #expect(service.consumePendingReviewRequest() == true)
+        #expect(service.pendingReviewRequest == false)
+        #expect(service.consumePendingReviewRequest() == false)
+    }
+
+    @Test("ReviewPromptService enforces 60-day cooldown and reset clears state")
+    @MainActor
+    func reviewPromptServiceCooldownAndReset() {
+        let suiteName = "reelmind_test_review_cooldown_\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let service = ReviewPromptService(userDefaults: defaults)
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+
+        // Reach threshold (3) on the first positive achievement date.
+        #expect(service.recordPositiveMilestone(threshold: 3, cooldownDays: 60, now: start) == false)
+        #expect(service.recordPositiveMilestone(threshold: 3, cooldownDays: 60, now: start) == false)
+        #expect(service.recordPositiveMilestone(threshold: 3, cooldownDays: 60, now: start) == true)
+        #expect(service.pendingReviewRequest == true)
+        #expect(service.consumePendingReviewRequest() == true)
+
+        // Still inside the 60-day cooldown: no new request.
+        #expect(service.recordPositiveMilestone(threshold: 3, cooldownDays: 60, now: start.addingTimeInterval(60 * 86400 - 1)) == false)
+        #expect(service.pendingReviewRequest == false)
+
+        // Exactly 60 days later: cooldown elapsed, trigger again.
+        #expect(service.recordPositiveMilestone(threshold: 3, cooldownDays: 60, now: start.addingTimeInterval(60 * 86400)) == true)
+        #expect(service.pendingReviewRequest == true)
+
+        // reset() clears counters, cooldown timestamp and pending trigger.
+        service.reset()
+        #expect(service.pendingReviewRequest == false)
+        #expect(defaults.object(forKey: ReviewPromptService.milestonesDefaultsKey) == nil)
+        #expect(defaults.object(forKey: ReviewPromptService.lastReviewRequestDefaultsKey) == nil)
+
+        // After reset, the full threshold is required again.
+        #expect(service.recordPositiveMilestone(threshold: 3, cooldownDays: 60, now: start) == false)
+        #expect(service.recordPositiveMilestone(threshold: 3, cooldownDays: 60, now: start) == false)
+        #expect(service.recordPositiveMilestone(threshold: 3, cooldownDays: 60, now: start) == true)
+    }
+
+    @Test("ReelListViewModel records ingest success and milestone when an analyzed reel is saved")
+    @MainActor
+    func reelListViewModelRecordsAnalyzedReelAchievement() {
+        let analyticsSuite = "reelmind_test_vm_analytics_\(UUID().uuidString)"
+        let reviewSuite = "reelmind_test_vm_review_\(UUID().uuidString)"
+        let analyticsDefaults = UserDefaults(suiteName: analyticsSuite)!
+        let reviewDefaults = UserDefaults(suiteName: reviewSuite)!
+        defer {
+            analyticsDefaults.removePersistentDomain(forName: analyticsSuite)
+            reviewDefaults.removePersistentDomain(forName: reviewSuite)
+        }
+
+        let mockProvider = MockAnalyticsProvider()
+        let analytics = AnalyticsService(provider: mockProvider, userDefaults: analyticsDefaults)
+        let reviewPrompt = ReviewPromptService(userDefaults: reviewDefaults)
+        let store = MockVaultStore(label: "local", recorder: VaultCallRecorder(), reels: [], prompts: [])
+        let vm = ReelListViewModel(
+            repository: VaultRepository(localAdapter: store, remoteAdapter: store, modeProvider: { false }),
+            analytics: analytics,
+            reviewPrompt: reviewPrompt
+        )
+
+        vm.recordAnalyzedReelSaved()
+        vm.recordAnalyzedReelSaved()
+        #expect(reviewPrompt.pendingReviewRequest == false)
+        vm.recordAnalyzedReelSaved()
+
+        #expect(mockProvider.trackedEvents == [.ingestSucceeded, .ingestSucceeded, .ingestSucceeded])
+        #expect(reviewPrompt.pendingReviewRequest == true)
+    }
+
+    @Test("SavedPromptsViewModel records milestone only after successful prompt saves")
+    @MainActor
+    func savedPromptsViewModelRecordsMilestoneOnSuccessfulSaves() async {
+        let analyticsSuite = "reelmind_test_prompt_analytics_\(UUID().uuidString)"
+        let reviewSuite = "reelmind_test_prompt_review_\(UUID().uuidString)"
+        let analyticsDefaults = UserDefaults(suiteName: analyticsSuite)!
+        let reviewDefaults = UserDefaults(suiteName: reviewSuite)!
+        defer {
+            analyticsDefaults.removePersistentDomain(forName: analyticsSuite)
+            reviewDefaults.removePersistentDomain(forName: reviewSuite)
+        }
+
+        let mockProvider = MockAnalyticsProvider()
+        let analytics = AnalyticsService(provider: mockProvider, userDefaults: analyticsDefaults)
+        let reviewPrompt = ReviewPromptService(userDefaults: reviewDefaults)
+        let store = MockVaultStore(label: "local", recorder: VaultCallRecorder(), reels: [], prompts: [])
+        let vm = SavedPromptsViewModel(
+            repository: VaultRepository(localAdapter: store, remoteAdapter: store, modeProvider: { false }),
+            analytics: analytics,
+            reviewPrompt: reviewPrompt
+        )
+
+        // Empty content fails validation and must not count as an achievement.
+        let invalid = await vm.savePrompt(title: "", content: "", targetModel: "Flux", category: "General", tagsText: "")
+        #expect(invalid == false)
+        #expect(mockProvider.trackedEvents.isEmpty)
+
+        for index in 1...3 {
+            let saved = await vm.savePrompt(
+                title: "Prompt \(index)",
+                content: "Unique refined prompt content \(index)",
+                targetModel: "Flux",
+                category: "General",
+                tagsText: "tag"
+            )
+            #expect(saved == true)
+        }
+
+        // Duplicate prompt is rejected without recording another milestone.
+        let duplicate = await vm.savePrompt(
+            title: "Prompt 1",
+            content: "Unique refined prompt content 1",
+            targetModel: "Flux",
+            category: "General",
+            tagsText: "tag"
+        )
+        #expect(duplicate == false)
+
+        #expect(mockProvider.trackedEvents == [.promptSaved, .promptSaved, .promptSaved])
+        #expect(mockProvider.trackedPayloads.allSatisfy { $0.metadata["surface"] == "prompt_editor" })
+        #expect(reviewPrompt.pendingReviewRequest == true)
     }
 }
 

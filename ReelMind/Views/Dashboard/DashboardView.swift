@@ -398,6 +398,7 @@ public struct DashboardView: View {
             }
             .sheet(isPresented: $showingIngestionSheet) {
                 IngestionSheetView(orgId: viewModel.selectedOrganization?.id) {
+                    viewModel.recordAnalyzedReelSaved()
                     Task {
                         await viewModel.loadData()
                     }

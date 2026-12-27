@@ -72,10 +72,26 @@ public final class SavedPromptsViewModel {
 
     private let repository: VaultRepository
     private let pageSize: Int
+    private let analytics: AnalyticsService
+    private let reviewPrompt: ReviewPromptService
 
-    public init(repository: VaultRepository = .shared, pageSize: Int = defaultPageSize) {
+    public init(
+        repository: VaultRepository = .shared,
+        pageSize: Int = defaultPageSize,
+        analytics: AnalyticsService? = nil,
+        reviewPrompt: ReviewPromptService? = nil
+    ) {
         self.repository = repository
         self.pageSize = max(1, pageSize)
+        self.analytics = analytics ?? .shared
+        self.reviewPrompt = reviewPrompt ?? .shared
+    }
+
+    /// Records a successfully saved/updated refined prompt: anonymous funnel
+    /// event plus a positive milestone for the review prompt.
+    private func recordPromptSavedAchievement() {
+        analytics.track(.promptSaved, metadata: ["surface": "prompt_editor"])
+        reviewPrompt.recordPositiveMilestone()
     }
 
     private func invalidateContentCaches() {
@@ -558,6 +574,7 @@ public final class SavedPromptsViewModel {
                 let saved = try await repository.createSavedPrompt(draft)
                 prompts.insert(saved, at: 0)
             }
+            recordPromptSavedAchievement()
             return true
         } catch {
             self.errorMessage = error.localizedDescription

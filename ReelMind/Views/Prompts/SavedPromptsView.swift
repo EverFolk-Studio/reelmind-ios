@@ -226,7 +226,6 @@ public struct SavedPromptsView: View {
                             category: category,
                             tagsText: tags
                         )
-                        AnalyticsService.shared.track(.promptSaved)
                     }
                 }
                 .id(mode.id)
