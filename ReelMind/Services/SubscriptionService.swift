@@ -10,6 +10,7 @@ public final class SubscriptionService {
 
     public private(set) var cloudProduct: Product?
     public private(set) var isCloudSubscribed: Bool = false
+    public private(set) var latestSignedTransactionJWS: String? = nil
     public private(set) var isLoading: Bool = false
     public var statusMessage: String? = nil
 
@@ -44,13 +45,31 @@ public final class SubscriptionService {
         defer { isLoading = false }
 
         do {
-            let _ = try await product.purchase()
-            await refreshEntitlements()
-            isCloudSubscribed = true
-            statusMessage = "Suscripción activa a ReelMind Cloud"
-            return true
+            let purchaseResult = try await product.purchase()
+            switch purchaseResult {
+            case .success(let verification):
+                switch verification {
+                case .verified(let transaction):
+                    latestSignedTransactionJWS = verification.jwsRepresentation
+                    await transaction.finish()
+                    isCloudSubscribed = true
+                    statusMessage = "Suscripción activa a ReelMind Cloud"
+                    _ = await syncSubscriptionWithServer()
+                    return true
+                case .unverified(_, let error):
+                    statusMessage = "Compra no verificada: \(error.localizedDescription)"
+                    return false
+                }
+            case .userCancelled:
+                statusMessage = "Compra cancelada."
+                return false
+            case .pending:
+                statusMessage = "Compra pendiente de aprobación."
+                return false
+            @unknown default:
+                return false
+            }
         } catch {
-            isLoading = false
             statusMessage = "Error inesperado en la compra: \(error.localizedDescription)"
             return false
         }
@@ -79,6 +98,7 @@ public final class SubscriptionService {
             if case .verified(let transaction) = result {
                 if transaction.productID == Self.cloudMonthlyProductID {
                     isCloudSubscribed = true
+                    latestSignedTransactionJWS = result.jwsRepresentation
                     statusMessage = "Suscripción verificada"
                     return
                 }
@@ -86,6 +106,25 @@ public final class SubscriptionService {
         }
 
         isCloudSubscribed = false
+        latestSignedTransactionJWS = nil
         statusMessage = "No hay suscripción activa a ReelMind Cloud"
+    }
+
+    public func syncSubscriptionWithServer() async -> Bool {
+        if latestSignedTransactionJWS == nil {
+            await refreshEntitlements()
+        }
+
+        guard let jws = latestSignedTransactionJWS,
+              !(KeychainService.shared.get(key: "reelmind_api_token") ?? "").isEmpty else {
+            return false
+        }
+
+        do {
+            let success = try await APIClient.shared.verifyCloudSubscription(signedTransactionJWS: jws)
+            return success
+        } catch {
+            return false
+        }
     }
 }

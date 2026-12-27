@@ -700,4 +700,20 @@ public final class APIClient: Sendable {
         }
         return url
     }
+
+    public func verifyCloudSubscription(signedTransactionJWS: String) async throws -> Bool {
+        let url = try makeURL(path: "/api/auth/subscription/verify")
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        if let token = KeychainService.shared.get(key: "reelmind_api_token"), !token.isEmpty {
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        }
+        request.httpBody = try JSONSerialization.data(withJSONObject: ["signed_transaction_jws": signedTransactionJWS])
+        let (data, response) = try await executeData(for: request)
+        try validateResponse(response, data: data)
+        struct VerifyRes: Codable { let success: Bool }
+        let decoded = try JSONDecoder().decode(VerifyRes.self, from: data)
+        return decoded.success
+    }
 }

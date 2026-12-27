@@ -1023,4 +1023,11 @@ struct NotificationServiceTests {
         let authorized = await NotificationService.shared.isAuthorized()
         #expect(authorized == true || authorized == false)
     }
+
+    @MainActor
+    @Test("SubscriptionService exposes latestSignedTransactionJWS safely")
+    func subscriptionServiceJWSIsAccessible() {
+        let jws = SubscriptionService.shared.latestSignedTransactionJWS
+        #expect(jws == nil || !jws!.isEmpty)
+    }
 }

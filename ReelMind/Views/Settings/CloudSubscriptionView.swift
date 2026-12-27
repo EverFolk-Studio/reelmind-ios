@@ -5,6 +5,8 @@ public struct CloudSubscriptionView: View {
     @Environment(SubscriptionService.self) private var subscriptionService
     @Environment(\.dismiss) private var dismiss
     @State private var showRestoreSuccess = false
+    @State private var useServerMode = false
+    @State private var serverURL = "https://reelmind.everfolkstudio.es"
     
     public init() {}
     
@@ -107,6 +109,21 @@ public struct CloudSubscriptionView: View {
                     .foregroundStyle(.blue)
                 } header: {
                     Text("Restaurar compras anteriores")
+                }
+                
+                // Server sync section
+                Section {
+                    Toggle("Usar servidor ReelMind Cloud", isOn: $useServerMode)
+                        .onChange(of: useServerMode) { _, isOn in
+                            if isOn {
+                                serverURL = "https://reelmind.everfolkstudio.es"
+                                Task {
+                                    await SubscriptionService.shared.syncSubscriptionWithServer()
+                                }
+                            }
+                        }
+                } header: {
+                    Text("Modo Servidor")
                 }
                 
                 // Legal section
