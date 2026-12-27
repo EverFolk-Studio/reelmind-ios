@@ -8,7 +8,7 @@ struct CloudAccountSection: View {
 
     var body: some View {
         Section {
-            Toggle("Self-Hosted Server Mode", isOn: $viewModel.useServerMode)
+            Toggle("Modo Servidor Propio", isOn: $viewModel.useServerMode)
                 .tint(NeoBrutalTheme.lime)
                 .onChange(of: viewModel.useServerMode) { _, _ in
                     viewModel.saveSettings()
@@ -16,13 +16,16 @@ struct CloudAccountSection: View {
 
             if viewModel.useServerMode {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Server URL")
+                    Text("URL del Servidor")
                         .font(.caption.bold())
                         .foregroundStyle(.secondary)
                     TextField("https://tu-servidor-reelmind.com", text: $viewModel.serverURL)
                         .keyboardType(.URL)
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)
+                        .onChange(of: viewModel.serverURL) { _, _ in
+                            viewModel.normalizeServerURLScheme()
+                        }
                         .onSubmit { viewModel.saveSettings() }
                 }
 
@@ -35,7 +38,7 @@ struct CloudAccountSection: View {
 
                 if viewModel.authMode == 0 {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Access PIN / Token")
+                        Text("PIN / Token de Acceso")
                             .font(.caption.bold())
                             .foregroundStyle(.secondary)
                         SecureField("PIN personal", text: $viewModel.apiToken)
@@ -52,7 +55,7 @@ struct CloudAccountSection: View {
                                 ProgressView()
                                     .padding(.trailing, 4)
                             }
-                            Label("Verify Server Connection", systemImage: "arrow.counterclockwise")
+                            Label("Verificar Conexión con el Servidor", systemImage: "arrow.counterclockwise")
                         }
                     }
                     .disabled(viewModel.isTestingServer)
@@ -103,13 +106,13 @@ struct CloudAccountSection: View {
                 }
             }
         } header: {
-            Text("Advanced Setup")
+            Text("Configuración Avanzada")
         } footer: {
-            Text("Server mode connects to your self-hosted instance for cloud-side analysis and synchronization.")
+            Text("El modo servidor conecta con tu instancia propia para análisis en la nube y sincronización.")
         }
 
         if viewModel.useServerMode {
-            Section(header: Text("Authentication")) {
+            Section(header: Text("Autenticación")) {
                 OAuthButtonsStack(viewModel: viewModel)
                     .padding(.vertical, 4)
 

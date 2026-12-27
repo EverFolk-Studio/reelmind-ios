@@ -105,7 +105,7 @@ public final class SettingsViewModel {
         }
 
         let savedURL = defaults.string(forKey: "reelmind_server_url") ?? ""
-        self.serverURL = savedURL
+        self.serverURL = Self.normalizedServerURLScheme(savedURL)
 
         let savedToken = KeychainService.shared.get(key: "reelmind_api_token") ?? ""
         self.apiToken = savedToken
@@ -129,6 +129,7 @@ public final class SettingsViewModel {
         defaults.set(geminiModel, forKey: "gemini_model")
         defaults.set(useServerMode, forKey: "reelmind_use_server_mode")
 
+        normalizeServerURLScheme()
         let trimmedURL = serverURL.trimmingCharacters(in: .whitespacesAndNewlines)
         let trimmedToken = apiToken.trimmingCharacters(in: .whitespacesAndNewlines)
         defaults.set(trimmedURL, forKey: "reelmind_server_url")
@@ -149,6 +150,35 @@ public final class SettingsViewModel {
             defaults.set(true, forKey: "reelmind_icloud_sync_enabled")
         }
 
-        statusMessage = "Settings saved securely."
+        connectionSuccess = true
+        statusMessage = "Ajustes guardados de forma segura."
+    }
+
+    /// Normalizes only the URL scheme (`Http://` / `Https://` in any capitalization)
+    /// to lowercase while preserving the rest of the URL untouched.
+    public static func normalizedServerURLScheme(_ raw: String) -> String {
+        let leadingWhitespace = raw.prefix(while: { $0.isWhitespace })
+        let rest = raw.dropFirst(leadingWhitespace.count)
+        let lowercasedScheme = rest.lowercased()
+        let scheme: String
+        let schemeLength: Int
+        if lowercasedScheme.hasPrefix("https://") {
+            scheme = "https://"
+            schemeLength = 8
+        } else if lowercasedScheme.hasPrefix("http://") {
+            scheme = "http://"
+            schemeLength = 7
+        } else {
+            return raw
+        }
+        return String(leadingWhitespace) + scheme + rest.dropFirst(schemeLength)
+    }
+
+    /// Applies `normalizedServerURLScheme(_:)` to the current `serverURL`.
+    public func normalizeServerURLScheme() {
+        let normalized = Self.normalizedServerURLScheme(serverURL)
+        if normalized != serverURL {
+            serverURL = normalized
+        }
     }
 }

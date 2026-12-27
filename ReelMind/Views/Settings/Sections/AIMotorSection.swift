@@ -69,12 +69,13 @@ struct AIMotorSection: View {
 
             if let message = viewModel.statusMessage {
                 let displayMessage = message.isEmpty ? "No messages" : message
+                let isError = viewModel.connectionSuccess == false
                 HStack(spacing: 6) {
-                    Image(systemName: viewModel.connectionSuccess == true ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
+                    Image(systemName: isError ? "exclamationmark.circle.fill" : "checkmark.circle.fill")
                     Text(displayMessage)
                 }
                 .font(.footnote)
-                .foregroundStyle(viewModel.connectionSuccess == true ? Color.green : Color.red)
+                .foregroundStyle(isError ? Color.red : Color.green)
             }
         } header: {
             Text("AI Intelligence Engine")

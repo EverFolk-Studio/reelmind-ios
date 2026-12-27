@@ -29,7 +29,7 @@ public struct SettingsView: View {
             .onDisappear {
                 viewModel.saveSettings()
             }
-            .navigationTitle("Settings")
+            .navigationTitle("Ajustes")
             .sheet(isPresented: $viewModel.showExportSheet) {
                 exportSheet
             }
@@ -56,15 +56,15 @@ public struct SettingsView: View {
             }
             .scrollContentBackground(.hidden)
             .background(NeoBrutalTheme.canvas.ignoresSafeArea())
-            .confirmationDialog("Restore Initial Samples?", isPresented: $viewModel.showRestoreConfirmation, titleVisibility: .visible) {
-                Button("Restore Samples", role: .destructive) {
+            .confirmationDialog("¿Restaurar ejemplos iniciales?", isPresented: $viewModel.showRestoreConfirmation, titleVisibility: .visible) {
+                Button("Restaurar ejemplos", role: .destructive) {
                     Task {
                         await viewModel.restoreSampleVault()
                     }
                 }
-                Button("Cancel", role: .cancel) {}
+                Button("Cancelar", role: .cancel) {}
             } message: {
-                Text("This will reload the initial tutorial reels into your local vault.")
+                Text("Se volverán a cargar los reels de tutorial iniciales en tu baúl local.")
             }
             .confirmationDialog(
                 "¿Restaurar la copia automática más reciente?",
@@ -140,15 +140,15 @@ public struct SettingsView: View {
                     .padding()
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .navigationTitle("Vault Backup")
+            .navigationTitle("Backup del Baúl")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") { viewModel.showExportSheet = false }
+                    Button("Cerrar") { viewModel.showExportSheet = false }
                 }
                 ToolbarItem(placement: .primaryAction) {
                     ShareLink(item: viewModel.exportedMarkdown) {
-                        Label("Share", systemImage: "square.and.arrow.up")
+                        Label("Compartir", systemImage: "square.and.arrow.up")
                     }
                 }
             }
