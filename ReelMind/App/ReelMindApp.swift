@@ -115,6 +115,12 @@ struct ReelMindApp: App {
                 if newPhase == .background || newPhase == .inactive {
                     lockService.lock()
                 }
+                if newPhase == .background {
+                    // Silent, non-blocking rotating local snapshot; skipped when empty or recent.
+                    Task.detached(priority: .utility) {
+                        _ = await LocalVaultService.shared.createAutoBackupIfNeeded()
+                    }
+                }
             }
         }
     }

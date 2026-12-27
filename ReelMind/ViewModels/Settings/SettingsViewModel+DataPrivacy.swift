@@ -79,6 +79,34 @@ extension SettingsViewModel {
         statusMessage = "Sample reels restored to vault."
     }
 
+    // MARK: - Automatic Rotating Local Backups
+
+    public func refreshLatestAutoBackupDate() async {
+        latestAutoBackupDate = await LocalVaultService.shared.latestAutoBackupDate()
+    }
+
+    public func restoreLatestAutoBackup() async {
+        backupStatusMessage = nil
+        backupSuccess = nil
+
+        do {
+            let backup = try await LocalVaultService.shared.restoreLatestAutoBackup()
+            self.useServerMode = backup.settings.useServerMode
+            self.serverURL = backup.settings.serverURL
+            self.geminiModel = backup.settings.geminiModel
+            // Automatic backups never carry credentials; keep existing Keychain secrets intact.
+            AppLockService.shared.isBiometricEnabled = backup.settings.biometricEnabled
+            saveSettings()
+
+            self.backupSuccess = true
+            self.backupStatusMessage = "Copia automática restaurada: \(backup.reels.count) reels, \(backup.folders.count) carpetas y \(backup.prompts.count) prompts."
+            await refreshLatestAutoBackupDate()
+        } catch {
+            self.backupSuccess = false
+            self.backupStatusMessage = "Error al restaurar copia automática: \(error.localizedDescription)"
+        }
+    }
+
     public func deleteAccountAndData() async {
         do {
             try await VaultRepository.shared.purgeAllData()

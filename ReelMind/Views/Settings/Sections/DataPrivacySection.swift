@@ -23,6 +23,23 @@ struct DataPrivacySection: View {
                 Label("Importar Backup Completo (JSON)", systemImage: "arrow.up.doc.fill")
             }
 
+            Button(role: .destructive) {
+                viewModel.showRestoreAutoBackupConfirmation = true
+            } label: {
+                Label("Restaurar copia automática", systemImage: "clock.arrow.circlepath")
+            }
+            .disabled(viewModel.latestAutoBackupDate == nil)
+
+            if let latestAutoBackupDate = viewModel.latestAutoBackupDate {
+                Text("Última copia automática: \(latestAutoBackupDate.formatted(date: .abbreviated, time: .shortened))")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } else {
+                Text("Aún no hay copias automáticas disponibles.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
             if let backupMsg = viewModel.backupStatusMessage {
                 Text(backupMsg)
                     .font(.caption)
@@ -51,6 +68,9 @@ struct DataPrivacySection: View {
         } header: {
             Text("Data & Backups")
         }
+        .task {
+            await viewModel.refreshLatestAutoBackupDate()
+        }
 
         Section {
             Button {
@@ -72,22 +92,16 @@ struct DataPrivacySection: View {
         }
 
         Section {
-            if let privacyURL = URL(string: "https://github.com/EverFolk-Studio/reelmind-ios/blob/main/PrivacyPolicy.md") {
-                Link(destination: privacyURL) {
-                    Label("Privacy Policy", systemImage: "hand.raised.fill")
-                }
+            Link(destination: SupportContact.privacyPolicyURL) {
+                Label("Privacy Policy", systemImage: "hand.raised.fill")
             }
 
-            if let termsURL = URL(string: "https://github.com/EverFolk-Studio/reelmind-ios/blob/main/TERMS.md") {
-                Link(destination: termsURL) {
-                    Label("Terms of Service & DMCA", systemImage: "doc.text.fill")
-                }
+            Link(destination: SupportContact.termsOfServiceURL) {
+                Label("Terms of Service & DMCA", systemImage: "doc.text.fill")
             }
 
-            if let supportURL = URL(string: "https://github.com/EverFolk-Studio/reelmind-ios/issues") {
-                Link(destination: supportURL) {
-                    Label("Contact & Support", systemImage: "envelope.fill")
-                }
+            Link(destination: SupportContact.supportURL) {
+                Label("Contact & Support", systemImage: "envelope.fill")
             }
 
             feedbackButton
@@ -98,15 +112,7 @@ struct DataPrivacySection: View {
 
     private var feedbackButton: some View {
         Button {
-            let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.9.9"
-            let buildVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"
-            let iosVersion = UIDevice.current.systemVersion
-            let supportEmail = (Bundle.main.object(forInfoDictionaryKey: "SUPPORT_EMAIL") as? String) ?? "support@example.com"
-            let subject = "ReelMind Feedback - v\(appVersion) (\(buildVersion))"
-            let body = "App: ReelMind \(appVersion) (\(buildVersion))\niOS: \(iosVersion)\n\nFeedback / Bug:\n"
-            let encodedSubject = subject.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
-            let encodedBody = body.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
-            if let mailtoURL = URL(string: "mailto:\(supportEmail)?subject=\(encodedSubject)&body=\(encodedBody)") {
+            if let mailtoURL = SupportContact.feedbackURL(iosVersion: UIDevice.current.systemVersion) {
                 openURL(mailtoURL)
             }
         } label: {

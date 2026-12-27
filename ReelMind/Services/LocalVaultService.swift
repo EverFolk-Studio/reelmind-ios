@@ -64,12 +64,27 @@ public actor LocalVaultService {
     private var cachedPrompts: [SavedPrompt]?
     private var cachedPromptsModDate: Date?
 
+    private let storageDirectoryOverride: URL?
+    private let nowProvider: @Sendable () -> Date
+
     private var fileManager: FileManager {
         FileManager.default
     }
 
     private init() {
+        self.storageDirectoryOverride = nil
+        self.nowProvider = { Date() }
         Self.createStorageIfNeeded()
+    }
+
+    /// Injectable initializer used by tests and isolated stores.
+    init(storageDirectory: URL, now: @escaping @Sendable () -> Date = { Date() }) {
+        self.storageDirectoryOverride = storageDirectory
+        self.nowProvider = now
+        let fileManager = FileManager.default
+        if !fileManager.fileExists(atPath: storageDirectory.path) {
+            try? fileManager.createDirectory(at: storageDirectory, withIntermediateDirectories: true)
+        }
     }
 
     private static let appGroupIdentifier = "group.es.everfolkstudio.ReelMind"
@@ -88,7 +103,15 @@ public actor LocalVaultService {
     }
 
     private var storageDirectory: URL {
-        Self.storageDirectory
+        storageDirectoryOverride ?? Self.storageDirectory
+    }
+
+    private func ensureStorageDirectory() {
+        if storageDirectoryOverride == nil {
+            Self.createStorageIfNeeded()
+        } else if !fileManager.fileExists(atPath: storageDirectory.path) {
+            try? fileManager.createDirectory(at: storageDirectory, withIntermediateDirectories: true)
+        }
     }
 
     private var reelsFileURL: URL {
@@ -136,7 +159,7 @@ public actor LocalVaultService {
     }
 
     public func loadReels() -> [Reel] {
-        Self.createStorageIfNeeded()
+        ensureStorageDirectory()
         let diskModDate = fileModificationDate(for: reelsFileURL)
         if let cached = cachedReels, let diskModDate, diskModDate == cachedReelsModDate {
             return cached
@@ -161,7 +184,7 @@ public actor LocalVaultService {
 
     public func saveReels(_ reels: [Reel]) {
         self.cachedReels = reels
-        Self.createStorageIfNeeded()
+        ensureStorageDirectory()
         do {
             let data = try JSONEncoder().encode(reels)
             try data.write(to: reelsFileURL, options: [.atomic, .completeFileProtectionUnlessOpen])
@@ -330,27 +353,165 @@ public actor LocalVaultService {
 
     public func importFullBackupData(_ data: Data) throws -> ReelMindBackup {
         let backup = try JSONDecoder().decode(ReelMindBackup.self, from: data)
+        applyBackup(backup)
+        return backup
+    }
+
+    private func applyBackup(_ backup: ReelMindBackup) {
         saveReels(backup.reels)
         saveFolders(backup.folders)
         savePrompts(backup.prompts)
+    }
+
+    // MARK: - Automatic Rotating Local Backups
+
+    private static let autoBackupDirectoryName = "AutoBackups"
+    private static let autoBackupFilePrefix = "auto_backup_"
+
+    private var autoBackupsDirectory: URL {
+        storageDirectory.appendingPathComponent(Self.autoBackupDirectoryName, isDirectory: true)
+    }
+
+    private func autoBackupTimestamp(for date: Date) -> String {
+        let millis = Int64((date.timeIntervalSince1970 * 1000).rounded())
+        return String(format: "%013lld", millis)
+    }
+
+    private func backupDate(for url: URL) -> Date? {
+        let name = url.deletingPathExtension().lastPathComponent
+        if name.hasPrefix(Self.autoBackupFilePrefix) {
+            let rawTimestamp = String(name.dropFirst(Self.autoBackupFilePrefix.count))
+            if let millis = Int64(rawTimestamp) {
+                return Date(timeIntervalSince1970: Double(millis) / 1000)
+            }
+        }
+        return fileModificationDate(for: url)
+    }
+
+    /// Returns automatic backups newest-first.
+    public func listAutoBackups() -> [URL] {
+        guard let entries = try? fileManager.contentsOfDirectory(
+            at: autoBackupsDirectory,
+            includingPropertiesForKeys: [.contentModificationDateKey],
+            options: [.skipsHiddenFiles]
+        ) else {
+            return []
+        }
+        return entries
+            .filter { url in
+                let name = url.lastPathComponent
+                return name.hasPrefix(Self.autoBackupFilePrefix) && name.hasSuffix(".json")
+            }
+            .sorted { $0.lastPathComponent > $1.lastPathComponent }
+    }
+
+    public func latestAutoBackupDate() -> Date? {
+        guard let latest = listAutoBackups().first else { return nil }
+        return backupDate(for: latest)
+    }
+
+    private func hasNonEmptyArray<T: Decodable>(of type: T.Type, at url: URL) -> Bool {
+        guard fileManager.fileExists(atPath: url.path),
+              let data = try? Data(contentsOf: url),
+              let items = try? JSONDecoder().decode([T].self, from: data) else {
+            return false
+        }
+        return !items.isEmpty
+    }
+
+    private func vaultContainsData() -> Bool {
+        hasNonEmptyArray(of: Reel.self, at: reelsFileURL)
+            || hasNonEmptyArray(of: Folder.self, at: foldersFileURL)
+            || hasNonEmptyArray(of: SavedPrompt.self, at: promptsFileURL)
+            || hasNonEmptyArray(of: OrganizationVaultRecord.self, at: organizationsFileURL)
+    }
+
+    private func currentBackupSettings() -> BackupSettings {
+        let defaults = UserDefaults.appGroup
+        return BackupSettings(
+            useServerMode: defaults.bool(forKey: "reelmind_use_server_mode"),
+            serverURL: defaults.string(forKey: "reelmind_server_url") ?? "",
+            geminiModel: defaults.string(forKey: "gemini_model") ?? "gemini-3.5-flash-lite",
+            biometricEnabled: UserDefaults.standard.bool(forKey: "biometric_lock_enabled"),
+            geminiApiKey: nil,
+            apiToken: nil
+        )
+    }
+
+    /// Creates a sanitized JSON snapshot in `AutoBackups/` when the vault has data,
+    /// the newest snapshot is older than `minInterval`, and rotates old snapshots
+    /// keeping only the newest `maxKeep` files. Returns the created file URL, or
+    /// `nil` when the backup was skipped or could not be written.
+    @discardableResult
+    public func createAutoBackupIfNeeded(
+        minInterval: TimeInterval = 12 * 60 * 60,
+        maxKeep: Int = 3,
+        settings: BackupSettings? = nil,
+        now: Date? = nil
+    ) -> URL? {
+        ensureStorageDirectory()
+        guard vaultContainsData() else { return nil }
+
+        let referenceDate = now ?? nowProvider()
+        if let newest = listAutoBackups().first,
+           let newestDate = backupDate(for: newest),
+           referenceDate.timeIntervalSince(newestDate) < minInterval {
+            return nil
+        }
+
+        let effectiveSettings = (settings ?? currentBackupSettings()).sanitizedForExport()
+        do {
+            let data = try exportFullBackupData(settings: effectiveSettings)
+            if !fileManager.fileExists(atPath: autoBackupsDirectory.path) {
+                try fileManager.createDirectory(at: autoBackupsDirectory, withIntermediateDirectories: true)
+            }
+            let filename = "\(Self.autoBackupFilePrefix)\(autoBackupTimestamp(for: referenceDate)).json"
+            let destination = autoBackupsDirectory.appendingPathComponent(filename)
+            try data.write(to: destination, options: [.atomic, .completeFileProtectionUnlessOpen])
+
+            let keepCount = max(1, maxKeep)
+            for staleURL in listAutoBackups().dropFirst(keepCount) {
+                try? fileManager.removeItem(at: staleURL)
+            }
+            return fileManager.fileExists(atPath: destination.path) ? destination : nil
+        } catch {
+            SecurityAuditLogger.shared.log(
+                event: "Failed to create automatic local backup: \(error.localizedDescription)",
+                severity: .warning
+            )
+            return nil
+        }
+    }
+
+    @discardableResult
+    public func restoreLatestAutoBackup() throws -> ReelMindBackup {
+        guard let latest = listAutoBackups().first else {
+            throw ReelMindError.serverError(message: "No hay copias automáticas disponibles.")
+        }
+        let data = try Data(contentsOf: latest)
+        let backup = try JSONDecoder().decode(ReelMindBackup.self, from: data)
+        applyBackup(backup)
         return backup
     }
 
     /// Clears every locally persisted vault store (reels, folders, prompts and organizations).
     /// Empty arrays are written instead of deleting files so `loadReels()` does not reseed sample data.
     public func purgeAllData() {
-        Self.createStorageIfNeeded()
+        ensureStorageDirectory()
         saveReels([])
         saveFolders([])
         savePrompts([])
         saveOrganizations([])
 
         // Remove any stale legacy copies stored outside the App Group container.
-        if Self.storageDirectory.path != Self.legacyStorageDirectory.path {
+        if storageDirectoryOverride == nil, storageDirectory.path != Self.legacyStorageDirectory.path {
             for filename in ["reels_vault.json", "folders_vault.json", "saved_prompts_vault.json", "organizations_vault.json"] {
                 try? fileManager.removeItem(at: Self.legacyStorageDirectory.appendingPathComponent(filename))
             }
         }
+
+        // Automatic backups must not survive a full data purge.
+        try? fileManager.removeItem(at: autoBackupsDirectory)
     }
 
     public func restoreSampleReels() {
@@ -361,7 +522,7 @@ public actor LocalVaultService {
     // MARK: - Folders Operations
 
     public func loadFolders() -> [Folder] {
-        Self.createStorageIfNeeded()
+        ensureStorageDirectory()
         let diskModDate = fileModificationDate(for: foldersFileURL)
         if let cached = cachedFolders, let diskModDate, diskModDate == cachedFoldersModDate {
             return cached
@@ -386,7 +547,7 @@ public actor LocalVaultService {
 
     public func saveFolders(_ folders: [Folder]) {
         self.cachedFolders = folders
-        Self.createStorageIfNeeded()
+        ensureStorageDirectory()
         do {
             let data = try JSONEncoder().encode(folders)
             try data.write(to: foldersFileURL, options: [.atomic, .completeFileProtectionUnlessOpen])
@@ -435,7 +596,7 @@ public actor LocalVaultService {
     // MARK: - Saved Prompts Operations
 
     public func loadPrompts() -> [SavedPrompt] {
-        Self.createStorageIfNeeded()
+        ensureStorageDirectory()
         let diskModDate = fileModificationDate(for: promptsFileURL)
         if let cached = cachedPrompts, let diskModDate, diskModDate == cachedPromptsModDate {
             return cached
@@ -458,7 +619,7 @@ public actor LocalVaultService {
 
     public func savePrompts(_ prompts: [SavedPrompt]) {
         self.cachedPrompts = prompts
-        Self.createStorageIfNeeded()
+        ensureStorageDirectory()
         do {
             let data = try JSONEncoder().encode(prompts)
             try data.write(to: promptsFileURL, options: [.atomic, .completeFileProtectionUnlessOpen])
@@ -491,7 +652,7 @@ public actor LocalVaultService {
     // MARK: - Organization Operations
 
     public func loadOrganizations() -> [Organization] {
-        Self.createStorageIfNeeded()
+        ensureStorageDirectory()
         let diskModDate = fileModificationDate(for: organizationsFileURL)
         if let cached = cachedOrganizations, let diskModDate, diskModDate == cachedOrganizationsModDate {
             return cached
@@ -519,7 +680,7 @@ public actor LocalVaultService {
 
     public func saveOrganizations(_ orgs: [Organization]) {
         self.cachedOrganizations = orgs
-        Self.createStorageIfNeeded()
+        ensureStorageDirectory()
         do {
             let records = orgs.map { OrganizationVaultRecord(from: $0) }
             let data = try JSONEncoder().encode(records)

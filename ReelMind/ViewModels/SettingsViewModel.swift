@@ -67,6 +67,8 @@ public final class SettingsViewModel {
     public var backupSuccess: Bool? = nil
     public var showRestoreConfirmation: Bool = false
     public var showDeleteAccountConfirmation: Bool = false
+    public var latestAutoBackupDate: Date? = nil
+    public var showRestoreAutoBackupConfirmation: Bool = false
 
     public init() {
         loadSettings()

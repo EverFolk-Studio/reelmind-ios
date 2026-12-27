@@ -1542,6 +1542,135 @@ struct ReelMindTests {
         #expect(recorder.calls.filter { $0 == "local.updateSavedPrompt" }.count == 6)
     }
 
+    // MARK: - Launch & Retention: Automatic Rotating Local Backups
+
+    @Test("LocalVaultService auto backups skip empty/recent vaults, sanitize secrets, rotate, restore and purge")
+    func autoBackupLifecycle() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("reelmind-autobackup-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        let clock = MutableDateClock(start)
+        let service = LocalVaultService(storageDirectory: directory, now: { clock.now() })
+
+        // Empty vault: no snapshot is written.
+        let emptyResult = await service.createAutoBackupIfNeeded()
+        #expect(emptyResult == nil)
+        #expect(await service.listAutoBackups().isEmpty)
+        #expect(await service.latestAutoBackupDate() == nil)
+
+        // Seed vault data.
+        await service.saveReels(SampleData.initialReels)
+        await service.saveFolders(SampleData.initialFolders)
+        await service.savePrompts([
+            SavedPrompt(id: "auto-p1", title: "Prompt", content: "Contenido")
+        ])
+
+        let settings = LocalVaultService.BackupSettings(
+            useServerMode: true,
+            serverURL: "https://vault.example.com",
+            geminiModel: "gemini-test",
+            biometricEnabled: true,
+            geminiApiKey: "secret-gemini-key",
+            apiToken: "secret-api-token"
+        )
+
+        let createdFirst = await service.createAutoBackupIfNeeded(
+            minInterval: 12 * 60 * 60,
+            maxKeep: 3,
+            settings: settings
+        )
+        let firstURL = try #require(createdFirst)
+        #expect(firstURL.lastPathComponent.hasPrefix("auto_backup_"))
+        #expect(firstURL.pathExtension == "json")
+        #expect(firstURL.deletingLastPathComponent().lastPathComponent == "AutoBackups")
+
+        let firstData = try Data(contentsOf: firstURL)
+        let firstJSON = try #require(String(data: firstData, encoding: .utf8))
+        #expect(!firstJSON.contains("secret-gemini-key"))
+        #expect(!firstJSON.contains("secret-api-token"))
+        let firstRoot = try #require(JSONSerialization.jsonObject(with: firstData) as? [String: Any])
+        let exportedSettings = try #require(firstRoot["settings"] as? [String: Any])
+        #expect(exportedSettings["geminiApiKey"] == nil)
+        #expect(exportedSettings["apiToken"] == nil)
+        #expect(exportedSettings["useServerMode"] as? Bool == true)
+        #expect((firstRoot["reels"] as? [[String: Any]])?.count == SampleData.initialReels.count)
+        #expect((firstRoot["folders"] as? [[String: Any]])?.count == SampleData.initialFolders.count)
+        #expect((firstRoot["prompts"] as? [[String: Any]])?.count == 1)
+
+        let listed = await service.listAutoBackups()
+        #expect(listed.map(\.lastPathComponent) == [firstURL.lastPathComponent])
+        let latestDateValue = await service.latestAutoBackupDate()
+        let latestDate = try #require(latestDateValue)
+        #expect(abs(latestDate.timeIntervalSince(start)) < 0.01)
+
+        // Too recent: skipped.
+        clock.advance(60 * 60)
+        let skippedRecent = await service.createAutoBackupIfNeeded(
+            minInterval: 12 * 60 * 60,
+            maxKeep: 3,
+            settings: settings
+        )
+        #expect(skippedRecent == nil)
+        #expect(await service.listAutoBackups().count == 1)
+
+        // Rotation keeps only the newest maxKeep snapshots.
+        clock.advance(13 * 60 * 60)
+        let createdSecond = await service.createAutoBackupIfNeeded(minInterval: 12 * 60 * 60, maxKeep: 3, settings: settings)
+        let secondURL = try #require(createdSecond)
+        clock.advance(13 * 60 * 60)
+        let createdThird = await service.createAutoBackupIfNeeded(minInterval: 12 * 60 * 60, maxKeep: 3, settings: settings)
+        let thirdURL = try #require(createdThird)
+        clock.advance(13 * 60 * 60)
+        let createdFourth = await service.createAutoBackupIfNeeded(minInterval: 12 * 60 * 60, maxKeep: 3, settings: settings)
+        let fourthURL = try #require(createdFourth)
+
+        let rotated = await service.listAutoBackups()
+        #expect(rotated.count == 3)
+        #expect(rotated.map(\.lastPathComponent) == [fourthURL, thirdURL, secondURL].map(\.lastPathComponent))
+        #expect(!FileManager.default.fileExists(atPath: firstURL.path))
+        #expect(FileManager.default.fileExists(atPath: fourthURL.path))
+
+        // Restore latest snapshot after vault contents changed.
+        await service.saveReels([])
+        await service.saveFolders([])
+        await service.savePrompts([])
+        let restored = try await service.restoreLatestAutoBackup()
+        #expect(restored.reels.count == SampleData.initialReels.count)
+        #expect(restored.folders.count == SampleData.initialFolders.count)
+        #expect(restored.prompts.count == 1)
+        #expect(restored.settings.geminiApiKey == nil)
+        #expect(restored.settings.apiToken == nil)
+        #expect(await service.loadReels().count == SampleData.initialReels.count)
+        #expect(await service.loadFolders().count == SampleData.initialFolders.count)
+        #expect(await service.loadPrompts().count == 1)
+
+        // Purge removes all automatic backups.
+        await service.purgeAllData()
+        #expect(await service.listAutoBackups().isEmpty)
+        #expect(await service.latestAutoBackupDate() == nil)
+    }
+
+    @Test("SupportContact exposes canonical legal links and encoded feedback mailto")
+    func supportContactCanonicalLinks() throws {
+        #expect(SupportContact.privacyPolicyURL.host == "github.com")
+        #expect(SupportContact.termsOfServiceURL.host == "github.com")
+        #expect(SupportContact.supportURL.host == "github.com")
+        #expect(SupportContact.privacyPolicyURL != SupportContact.termsOfServiceURL)
+
+        let feedback = try #require(
+            SupportContact.feedbackURL(appVersion: "1.2.3", buildVersion: "42", iosVersion: "26.0")
+        )
+        #expect(feedback.scheme == "mailto")
+        let components = try #require(URLComponents(url: feedback, resolvingAgainstBaseURL: false))
+        #expect(components.path == SupportContact.email)
+        let subject = components.queryItems?.first(where: { $0.name == "subject" })?.value
+        #expect(subject == "ReelMind Feedback - v1.2.3 (42)")
+        let body = components.queryItems?.first(where: { $0.name == "body" })?.value
+        #expect(body?.contains("iOS: 26.0") == true)
+    }
+
     /// Yields the MainActor until `counter` reaches `target` or the safety cap is hit.
     @MainActor
     private func waitFor(_ counter: LockedCounter, atLeast target: Int) async {

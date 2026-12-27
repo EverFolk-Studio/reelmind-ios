@@ -1,10 +1,21 @@
 import Foundation
 
-/// Central access to the support/moderation contact configured through
-/// `SUPPORT_EMAIL` (Info.plist <- `Local.xcconfig`). Falls back to a neutral
-/// placeholder so no real address is hardcoded in source.
+/// Central access to the support/moderation contact and canonical legal links.
+///
+/// `SUPPORT_EMAIL` is configured through Info.plist (`Local.xcconfig`) and falls
+/// back to a neutral placeholder so no real address is hardcoded in source.
+/// Every screen must reference these URLs instead of duplicating literals.
 public enum SupportContact {
     public static let fallbackEmail = "support@example.com"
+
+    /// Canonical privacy policy document.
+    public static let privacyPolicyURL = URL(string: "https://github.com/EverFolk-Studio/reelmind-ios/blob/main/PrivacyPolicy.md")!
+
+    /// Canonical terms of service document.
+    public static let termsOfServiceURL = URL(string: "https://github.com/EverFolk-Studio/reelmind-ios/blob/main/TERMS.md")!
+
+    /// Canonical support / issue tracker destination.
+    public static let supportURL = URL(string: "https://github.com/EverFolk-Studio/reelmind-ios/issues")!
 
     public static var email: String {
         let configured = (Bundle.main.object(forInfoDictionaryKey: "SUPPORT_EMAIL") as? String)?
@@ -26,6 +37,17 @@ public enum SupportContact {
         }
         components.queryItems = items
         return components.url
+    }
+
+    /// Pre-filled feedback / bug report email including app, build, and iOS versions.
+    public static func feedbackURL(
+        appVersion: String = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.9.9",
+        buildVersion: String = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1",
+        iosVersion: String
+    ) -> URL? {
+        let subject = "ReelMind Feedback - v\(appVersion) (\(buildVersion))"
+        let body = "App: ReelMind \(appVersion) (\(buildVersion))\niOS: \(iosVersion)\n\nFeedback / Bug:\n"
+        return mailtoURL(subject: subject, body: body)
     }
 
     /// Pre-filled moderation report email for a reported reel.

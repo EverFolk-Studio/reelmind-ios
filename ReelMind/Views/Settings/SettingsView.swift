@@ -66,6 +66,20 @@ public struct SettingsView: View {
             } message: {
                 Text("This will reload the initial tutorial reels into your local vault.")
             }
+            .confirmationDialog(
+                "¿Restaurar la copia automática más reciente?",
+                isPresented: $viewModel.showRestoreAutoBackupConfirmation,
+                titleVisibility: .visible
+            ) {
+                Button("Restaurar copia", role: .destructive) {
+                    Task {
+                        await viewModel.restoreLatestAutoBackup()
+                    }
+                }
+                Button("Cancelar", role: .cancel) {}
+            } message: {
+                Text("Se reemplazarán tus reels, carpetas y prompts actuales por los de la copia automática más reciente. Tus credenciales del Keychain no se modifican.")
+            }
             .confirmationDialog("¿Eliminar cuenta y datos?", isPresented: $viewModel.showDeleteAccountConfirmation, titleVisibility: .visible) {
                 Button("Eliminar permanentemente", role: .destructive) {
                     Task {

@@ -129,11 +129,11 @@ public struct CloudSubscriptionView: View {
                 // Legal section
                 Section {
                     HStack {
-                        Link("Política de Privacidad", destination: URL(string: "https://everfolkstudio.es/reelmind/privacy.html")!)
+                        Link("Política de Privacidad", destination: SupportContact.privacyPolicyURL)
                             .font(.footnote)
                             .foregroundStyle(.blue)
                         Spacer()
-                        Link("Términos de Uso", destination: URL(string: "https://everfolkstudio.es/reelmind/terms.html")!)
+                        Link("Términos de Uso", destination: SupportContact.termsOfServiceURL)
                             .font(.footnote)
                             .foregroundStyle(.blue)
                     }
