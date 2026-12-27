@@ -150,6 +150,7 @@ struct CloudAccountSection: View {
 
 private struct OAuthButtonsStack: View {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.webAuthenticationSession) private var webAuthenticationSession
     var viewModel: SettingsViewModel
 
     var body: some View {
@@ -168,7 +169,11 @@ private struct OAuthButtonsStack: View {
 
             // 2. Official Google Sign-In styling
             Button {
-                Task { await viewModel.signInWithOAuth(provider: "google") }
+                Task {
+                    await viewModel.signInWithOAuth(provider: "google") { url, scheme in
+                        try await webAuthenticationSession.authenticate(using: url, callbackURLScheme: scheme)
+                    }
+                }
             } label: {
                 HStack(spacing: 8) {
                     GoogleGLogo()
@@ -191,7 +196,11 @@ private struct OAuthButtonsStack: View {
 
             // 3. Official GitHub Sign-In styling
             Button {
-                Task { await viewModel.signInWithOAuth(provider: "github") }
+                Task {
+                    await viewModel.signInWithOAuth(provider: "github") { url, scheme in
+                        try await webAuthenticationSession.authenticate(using: url, callbackURLScheme: scheme)
+                    }
+                }
             } label: {
                 HStack(spacing: 8) {
                     GitHubOctocatLogo()

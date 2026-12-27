@@ -13,30 +13,45 @@ extension SettingsViewModel {
             if let appleIDCredential = authorization.credential as? ASAuthorizationAppleIDCredential {
                 do {
                     let success = try await OAuthService.signInWithApple(credential: appleIDCredential)
-                    if !success {
+                    if success {
+                        serverConnectionSuccess = true
+                        serverStatusMessage = "¡Conectado con Apple con éxito!"
+                    } else {
+                        serverConnectionSuccess = false
                         serverStatusMessage = "Error en la autenticación con Apple."
                     }
                 } catch {
+                    serverConnectionSuccess = false
                     serverStatusMessage = "Error en Sign in with Apple: \(error.localizedDescription)"
                 }
             } else {
+                serverConnectionSuccess = false
                 serverStatusMessage = "Credenciales de Apple no disponibles."
             }
         case .failure(let error):
+            serverConnectionSuccess = false
             serverStatusMessage = "Error en la sesión de Apple: \(error.localizedDescription)"
         }
     }
 
-    public func signInWithOAuth(provider: String) async {
+    public func signInWithOAuth(
+        provider: String,
+        authenticate: ((URL, String) async throws -> URL)? = nil
+    ) async {
         isOAuthLoading = true
         defer { isOAuthLoading = false }
 
         do {
-            let success = try await OAuthService.signInWithWebOAuth(provider: provider)
-            if !success {
+            let success = try await OAuthService.signInWithWebOAuth(provider: provider, authenticate: authenticate)
+            if success {
+                serverConnectionSuccess = true
+                serverStatusMessage = "¡Conectado con \(provider.capitalized) con éxito!"
+            } else {
+                serverConnectionSuccess = false
                 serverStatusMessage = "No se completó la autenticación con \(provider)."
             }
         } catch {
+            serverConnectionSuccess = false
             serverStatusMessage = "Error en OAuth \(provider): \(error.localizedDescription)"
         }
     }

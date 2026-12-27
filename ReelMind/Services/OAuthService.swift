@@ -107,9 +107,12 @@ public final class OAuthService: Sendable {
     /// Inicia un flujo OAuth web genérico (Google, GitHub, etc.).
     /// - Parameter provider: Identificador del proveedor ("google" o "github").
     /// - Returns: `true` si el flujo completó y se guardó el token.
-    @available(iOS 16.0, *)
+    @available(iOS 16.4, *)
     @MainActor
-    public static func signInWithWebOAuth(provider: String) async throws -> Bool {
+    public static func signInWithWebOAuth(
+        provider: String,
+        authenticate: ((URL, String) async throws -> URL)? = nil
+    ) async throws -> Bool {
         // 1. Generar nonce de estado por intento (protección CSRF / login CSRF)
         let stateNonce = generateStateNonce()
 
@@ -121,46 +124,18 @@ public final class OAuthService: Sendable {
             throw OAuthError.invalidURL
         }
 
-        // 2. Ejecutar ASWebAuthenticationSession
-        // 2. Ejecutar ASWebAuthenticationSession con completionHandler (iOS 17.0+)
-        // Nota: El init con parámetro `callback` está disponible en iOS 17.4+,
-        // pero este proyecto usa el init `completionHandler:` compatible con iOS 17.0+
-        // para maximizar la compatibilidad, incluyendo compilación en Share Extension.
-        return try await withCheckedThrowingContinuation { continuation in
-            if #available(iOS 17.0, *) {
-                // iOS 17.0+: init(url:callbackURLScheme:completionHandler:) - disponible en iOS 17.0+
-                // pero DEPRECATED en iOS 17.4+. Usamos este init para compatibilidad
-                // con extensiones y versiones antiguas, evitando UIApplication.shared.
-                let session = ASWebAuthenticationSession(
-                    url: startURL,
-                    callbackURLScheme: "reelmind",
-                    completionHandler: { callbackURL, error in
-                        if let error = error {
-                            continuation.resume(throwing: error)
-                            return
-                        }
-                        guard let callbackURL = callbackURL else {
-                            continuation.resume(throwing: OAuthError.invalidCallback)
-                            return
-                        }
-                        let result = callbackURL.oauthCallbackResult(expectedState: stateNonce)
-                        switch result {
-                        case .success(let token):
-                            Task { @MainActor in
-                                let saved = KeychainService.shared.save(key: "reelmind_api_token", value: token)
-                                continuation.resume(returning: saved)
-                            }
-                        case .failure(let oauthError):
-                            continuation.resume(throwing: oauthError)
-                        }
-                    }
-                )
-                session.start()
-            } else {
-                // iOS < 17: No soportado directamente en esta extensión.
-                // El desarrollador debe migrar a iOS 17+ o llamar desde la app principal.
-                continuation.resume(throwing: OAuthError.invalidCallback)
-            }
+        // 3. Ejecutar flujo con WebAuthenticationSession de SwiftUI (provee presentationContext automáticamente)
+        guard let authenticate else {
+            throw OAuthError.invalidCallback
+        }
+        let callbackURL = try await authenticate(startURL, "reelmind")
+
+        let result = callbackURL.oauthCallbackResult(expectedState: stateNonce)
+        switch result {
+        case .success(let token):
+            return KeychainService.shared.save(key: "reelmind_api_token", value: token)
+        case .failure(let oauthError):
+            throw oauthError
         }
     }
 
