@@ -149,8 +149,8 @@ public final class APIClient: Sendable {
         )
     }
 
-    public func buildOAuthStartURL(provider: String) throws -> URL {
-        try auth.buildOAuthStartURL(provider: provider)
+    public func buildOAuthStartURL(provider: String, state: String? = nil) throws -> URL {
+        try auth.buildOAuthStartURL(provider: provider, state: state)
     }
 
     // MARK: - Subscription

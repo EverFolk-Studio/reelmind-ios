@@ -5,15 +5,23 @@ import AuthenticationServices
 
 public extension URL {
     /// Extracts OAuth `token` or `error` from query items of a `reelmind://oauth-callback?...` URL.
+    /// Requires an exact callback scheme (`reelmind`, case-insensitive) and host (`oauth-callback`).
+    /// When `expectedState` is provided and the callback carries a `state` value, it must match.
     /// Returns `.success(tokenString)` or `.failure(OAuthError.message)`.
-    func oauthCallbackResult() -> Result<String, OAuthError> {
+    func oauthCallbackResult(expectedState: String? = nil) -> Result<String, OAuthError> {
         guard let components = URLComponents(url: self, resolvingAgainstBaseURL: false),
-              let items = components.queryItems else {
+              let scheme = components.scheme?.lowercased(), scheme == "reelmind",
+              let host = components.host?.lowercased(), host == "oauth-callback" else {
+            return .failure(.invalidCallback)
+        }
+
+        guard let items = components.queryItems else {
             return .failure(.invalidURL)
         }
 
         var token: String?
         var error: String?
+        var state: String?
 
         for item in items {
             switch item.name {
@@ -21,8 +29,14 @@ public extension URL {
                 token = item.value
             case "error":
                 error = item.value
+            case "state":
+                state = item.value
             default: break
             }
+        }
+
+        if let expectedState, let returnedState = state, returnedState != expectedState {
+            return .failure(.invalidState)
         }
 
         if let token = token, !token.isEmpty {
@@ -38,12 +52,14 @@ public extension URL {
 public enum OAuthError: Error, LocalizedError {
     case invalidURL
     case invalidCallback
+    case invalidState
     case oauth(String) // error message from provider
 
     public var errorDescription: String? {
         switch self {
         case .invalidURL: return "URL inválida para callback OAuth"
         case .invalidCallback: return "Callback OAuth inválido o sin token/error"
+        case .invalidState: return "Estado OAuth inválido"
         case .oauth(let message): return "Error OAuth: \(message)"
         }
     }
@@ -94,10 +110,13 @@ public final class OAuthService: Sendable {
     @available(iOS 16.0, *)
     @MainActor
     public static func signInWithWebOAuth(provider: String) async throws -> Bool {
-        // 1. Construir la URL de inicio
+        // 1. Generar nonce de estado por intento (protección CSRF / login CSRF)
+        let stateNonce = generateStateNonce()
+
+        // 2. Construir la URL de inicio incluyendo el estado
         let startURL: URL
         do {
-            startURL = try APIClient.shared.buildOAuthStartURL(provider: provider)
+            startURL = try APIClient.shared.buildOAuthStartURL(provider: provider, state: stateNonce)
         } catch {
             throw OAuthError.invalidURL
         }
@@ -124,7 +143,7 @@ public final class OAuthService: Sendable {
                             continuation.resume(throwing: OAuthError.invalidCallback)
                             return
                         }
-                        let result = callbackURL.oauthCallbackResult()
+                        let result = callbackURL.oauthCallbackResult(expectedState: stateNonce)
                         switch result {
                         case .success(let token):
                             Task { @MainActor in
@@ -147,37 +166,23 @@ public final class OAuthService: Sendable {
 
     // MARK: - Pure URL Callback Parsing (testable without ASAuthorization)
 
+    /// Generates an unpredictable per-attempt OAuth `state` nonce.
+    nonisolated public static func generateStateNonce() -> String {
+        UUID().uuidString.replacingOccurrences(of: "-", with: "")
+    }
+
     /// Helper puro para extraer `token` o `error` de los query items de `reelmind://oauth-callback?...`.
-    /// - Parameter url: La URL de callback recibida después de que el usuario autoriza/deniega.
+    /// - Parameters:
+    ///   - url: La URL de callback recibida después de que el usuario autoriza/deniega.
+    ///   - expectedState: Nonce de estado generado al iniciar el flujo; si el callback incluye `state`, debe coincidir.
     /// - Returns: `token` String si se encuentra, o `OAuthError` si no.
     /// Esta función NO usa ASAuthorization ni UIApplication, por lo que es 100% testable en cualquier contexto.
-    nonisolated public static func parseOAuthCallbackURL(_ url: URL) -> Result<String, Error> {
-        Result {
-            guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
-                  let items = components.queryItems else {
-                throw OAuthError.invalidURL
-            }
-
-            var token: String?
-            var error: String?
-
-            for item in items {
-                switch item.name {
-                case "token":
-                    token = item.value
-                case "error":
-                    error = item.value
-                default: break
-                }
-            }
-
-            if let token = token, !token.isEmpty {
-                return token
-            }
-            if let error = error {
-                throw OAuthError.oauth(error)
-            }
-            throw OAuthError.invalidCallback
+    nonisolated public static func parseOAuthCallbackURL(_ url: URL, expectedState: String? = nil) -> Result<String, Error> {
+        switch url.oauthCallbackResult(expectedState: expectedState) {
+        case .success(let token):
+            return .success(token)
+        case .failure(let error):
+            return .failure(error)
         }
     }
 }

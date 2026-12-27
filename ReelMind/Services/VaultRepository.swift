@@ -220,9 +220,7 @@ struct LocalVaultAdapter: VaultStore {
     }
 
     func purgeAllData(deleteRemoteAccount: Bool) async throws {
-        await service.saveReels([])
-        await service.savePrompts([])
-        await service.saveFolders([])
+        await service.purgeAllData()
     }
 }
 
@@ -569,23 +567,57 @@ public final class VaultRepository: Sendable {
             .isEmpty
 
         let store = activeStore
-        try await store.purgeAllData(deleteRemoteAccount: serverMode && hasToken)
+        var remoteError: Error?
+        do {
+            try await store.purgeAllData(deleteRemoteAccount: serverMode && hasToken)
+        } catch {
+            // Even if remote account deletion fails, always wipe every local store.
+            remoteError = error
+        }
         if !store.isLocal {
-            try await localAdapter.purgeAllData(deleteRemoteAccount: false)
+            try? await localAdapter.purgeAllData(deleteRemoteAccount: false)
         }
 
-        KeychainService.shared.delete(key: "reelmind_api_token")
-        KeychainService.shared.delete(key: "gemini_api_key")
+        // Keychain secrets (current and legacy key names).
+        for key in ["reelmind_api_token", "gemini_api_key", "reelmind_gemini_api_key"] {
+            KeychainService.shared.delete(key: key)
+        }
 
         OrganizationLogoStore.shared.purgeAllLogos()
+        await MainActor.run {
+            HiddenContentStore.shared.clearAll()
+        }
 
         let appGroupDefaults = UserDefaults.appGroup
-        for key in ["reelmind_server_url", "reelmind_use_server_mode", "gemini_model", "reelmind_custom_tools", "saved_prompt_categories_personal"] {
+        let keysToRemove = [
+            "reelmind_server_url",
+            "reelmind_use_server_mode",
+            "gemini_model",
+            "reelmind_custom_tools",
+            "saved_prompt_categories_personal",
+            "reelmind_hidden_reel_ids",
+            "reelmind_blocked_authors",
+            "reelmind_api_token",
+            "gemini_api_key",
+            "reelmind_gemini_api_key"
+        ]
+        for key in keysToRemove {
             appGroupDefaults.removeObject(forKey: key)
+            UserDefaults.standard.removeObject(forKey: key)
         }
-        for key in appGroupDefaults.dictionaryRepresentation().keys where key.hasPrefix("saved_prompt_categories_") {
-            appGroupDefaults.removeObject(forKey: key)
+        for defaults in [appGroupDefaults, UserDefaults.standard] {
+            for key in defaults.dictionaryRepresentation().keys where key.hasPrefix("saved_prompt_categories_") {
+                defaults.removeObject(forKey: key)
+            }
         }
+
+        // Reset CloudKit sync bookkeeping and delete private CloudKit data when enabled.
+        await CloudKitSyncService.shared.purgeSyncState()
+
         URLCache.shared.removeAllCachedResponses()
+
+        if let remoteError {
+            throw remoteError
+        }
     }
 }

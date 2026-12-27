@@ -234,6 +234,11 @@ public actor LocalVaultService {
 
     // MARK: - Full JSON Backup & Restore
 
+    /// Non-secret settings persisted in JSON backups.
+    ///
+    /// `geminiApiKey` and `apiToken` are kept as decode-only properties for
+    /// backwards compatibility with older backups, but they are never encoded
+    /// and are discarded on import so credentials only live in the Keychain.
     public struct BackupSettings: Codable, Sendable {
         public let useServerMode: Bool
         public let serverURL: String
@@ -242,13 +247,22 @@ public actor LocalVaultService {
         public let geminiApiKey: String?
         public let apiToken: String?
 
+        private enum CodingKeys: String, CodingKey {
+            case useServerMode
+            case serverURL
+            case geminiModel
+            case biometricEnabled
+            case geminiApiKey
+            case apiToken
+        }
+
         public init(
             useServerMode: Bool,
             serverURL: String,
             geminiModel: String,
             biometricEnabled: Bool,
-            geminiApiKey: String?,
-            apiToken: String?
+            geminiApiKey: String? = nil,
+            apiToken: String? = nil
         ) {
             self.useServerMode = useServerMode
             self.serverURL = serverURL
@@ -256,6 +270,38 @@ public actor LocalVaultService {
             self.biometricEnabled = biometricEnabled
             self.geminiApiKey = geminiApiKey
             self.apiToken = apiToken
+        }
+
+        public init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            self.useServerMode = try container.decodeIfPresent(Bool.self, forKey: .useServerMode) ?? false
+            self.serverURL = try container.decodeIfPresent(String.self, forKey: .serverURL) ?? ""
+            self.geminiModel = try container.decodeIfPresent(String.self, forKey: .geminiModel) ?? "gemini-3.5-flash-lite"
+            self.biometricEnabled = try container.decodeIfPresent(Bool.self, forKey: .biometricEnabled) ?? false
+            // Secrets are intentionally ignored when restoring a backup.
+            self.geminiApiKey = nil
+            self.apiToken = nil
+        }
+
+        public func encode(to encoder: Encoder) throws {
+            var container = encoder.container(keyedBy: CodingKeys.self)
+            try container.encode(useServerMode, forKey: .useServerMode)
+            try container.encode(serverURL, forKey: .serverURL)
+            try container.encode(geminiModel, forKey: .geminiModel)
+            try container.encode(biometricEnabled, forKey: .biometricEnabled)
+            // Never export `geminiApiKey` or `apiToken` in plaintext.
+        }
+
+        /// Returns a copy guaranteed to carry no credential material.
+        public func sanitizedForExport() -> BackupSettings {
+            BackupSettings(
+                useServerMode: useServerMode,
+                serverURL: serverURL,
+                geminiModel: geminiModel,
+                biometricEnabled: biometricEnabled,
+                geminiApiKey: nil,
+                apiToken: nil
+            )
         }
     }
 
@@ -275,7 +321,7 @@ public actor LocalVaultService {
             reels: loadReels(),
             folders: loadFolders(),
             prompts: loadPrompts(),
-            settings: settings
+            settings: settings.sanitizedForExport()
         )
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -288,6 +334,23 @@ public actor LocalVaultService {
         saveFolders(backup.folders)
         savePrompts(backup.prompts)
         return backup
+    }
+
+    /// Clears every locally persisted vault store (reels, folders, prompts and organizations).
+    /// Empty arrays are written instead of deleting files so `loadReels()` does not reseed sample data.
+    public func purgeAllData() {
+        Self.createStorageIfNeeded()
+        saveReels([])
+        saveFolders([])
+        savePrompts([])
+        saveOrganizations([])
+
+        // Remove any stale legacy copies stored outside the App Group container.
+        if Self.storageDirectory.path != Self.legacyStorageDirectory.path {
+            for filename in ["reels_vault.json", "folders_vault.json", "saved_prompts_vault.json", "organizations_vault.json"] {
+                try? fileManager.removeItem(at: Self.legacyStorageDirectory.appendingPathComponent(filename))
+            }
+        }
     }
 
     public func restoreSampleReels() {

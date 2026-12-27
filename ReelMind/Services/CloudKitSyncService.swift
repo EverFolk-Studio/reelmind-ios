@@ -317,6 +317,37 @@ public actor CloudKitSyncService {
         return try? JSONDecoder().decode(type, from: data)
     }
 
+    // MARK: - Full Purge
+
+    /// Resets the local CloudKit change token and, when iCloud sync is enabled,
+    /// deletes the private vault zone (which removes all synced records) and its
+    /// database subscription. Best-effort: failures are logged and never block sign-out.
+    public func purgeSyncState() async {
+        saveChangeToken(nil)
+        userDefaults.removeObject(forKey: Self.changeTokenKey)
+        zoneCreated = false
+
+        guard syncEnabledFlag else { return }
+        do {
+            guard try await container.accountStatus() == .available else { return }
+            let database = container.privateCloudDatabase
+
+            do {
+                _ = try await database.modifyRecordZones(saving: [], deleting: [zone.zoneID])
+            } catch {
+                logger.debug("CloudKit zone purge note: \(error.localizedDescription, privacy: .public)")
+            }
+
+            do {
+                _ = try await database.modifySubscriptions(saving: [], deleting: ["reelmind-private-db-changes"])
+            } catch {
+                logger.debug("CloudKit subscription purge note: \(error.localizedDescription, privacy: .public)")
+            }
+        } catch {
+            logger.debug("CloudKit purge skipped: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
     // MARK: - Change Token Persistence
 
     private func loadChangeToken() -> CKServerChangeToken? {

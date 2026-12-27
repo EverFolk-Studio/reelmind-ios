@@ -92,10 +92,14 @@ public struct AuthAdapter: Sendable {
         return persistSession(response)
     }
 
-    public func buildOAuthStartURL(provider: String) throws -> URL {
-        try transport.makeURL(
+    public func buildOAuthStartURL(provider: String, state: String? = nil) throws -> URL {
+        var queryItems = [URLQueryItem(name: "redirect_uri", value: "reelmind://oauth-callback")]
+        if let state, !state.isEmpty {
+            queryItems.append(URLQueryItem(name: "state", value: state))
+        }
+        return try transport.makeURL(
             path: "/api/auth/oauth/\(provider)/start",
-            queryItems: [URLQueryItem(name: "redirect_uri", value: "reelmind://oauth-callback")]
+            queryItems: queryItems
         )
     }
 

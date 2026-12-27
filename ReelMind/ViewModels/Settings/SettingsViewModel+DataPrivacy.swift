@@ -13,13 +13,14 @@ extension SettingsViewModel {
         backupSuccess = nil
         saveSettings()
 
+        // JSON backups never contain credentials; API keys and tokens stay in the Keychain.
         let settings = LocalVaultService.BackupSettings(
             useServerMode: useServerMode,
             serverURL: serverURL,
             geminiModel: geminiModel,
             biometricEnabled: AppLockService.shared.isBiometricEnabled,
-            geminiApiKey: geminiApiKey.isEmpty ? nil : geminiApiKey,
-            apiToken: apiToken.isEmpty ? nil : apiToken
+            geminiApiKey: nil,
+            apiToken: nil
         )
 
         do {
@@ -55,8 +56,13 @@ extension SettingsViewModel {
             self.useServerMode = backup.settings.useServerMode
             self.serverURL = backup.settings.serverURL
             self.geminiModel = backup.settings.geminiModel
-            self.geminiApiKey = backup.settings.geminiApiKey ?? ""
-            self.apiToken = backup.settings.apiToken ?? ""
+            // Backups never carry credentials, so keep any existing Keychain secrets intact.
+            if let restoredKey = backup.settings.geminiApiKey, !restoredKey.isEmpty {
+                self.geminiApiKey = restoredKey
+            }
+            if let restoredToken = backup.settings.apiToken, !restoredToken.isEmpty {
+                self.apiToken = restoredToken
+            }
             AppLockService.shared.isBiometricEnabled = backup.settings.biometricEnabled
             saveSettings()
 
