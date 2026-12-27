@@ -111,7 +111,11 @@ struct ReelMindApp: App {
                 }
             }
             .animation(.easeInOut(duration: 0.25), value: lockService.isLocked)
+            .onAppear {
+                lockService.isAppActive = (scenePhase == .active)
+            }
             .onChange(of: scenePhase) { _, newPhase in
+                lockService.isAppActive = (newPhase == .active)
                 if newPhase == .background || newPhase == .inactive {
                     lockService.lock()
                 }

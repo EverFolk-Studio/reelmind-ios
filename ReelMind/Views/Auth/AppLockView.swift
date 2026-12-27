@@ -2,6 +2,8 @@ import SwiftUI
 
 public struct AppLockView: View {
     @Bindable var lockService = AppLockService.shared
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var hasAttemptedAutoAuthInActiveSession = false
 
     public init() {}
 
@@ -63,7 +65,7 @@ public struct AppLockView: View {
                 VStack(spacing: 12) {
                     Button {
                         Task {
-                            await lockService.authenticate()
+                            await lockService.authenticate(forcePrompt: true)
                         }
                     } label: {
                         HStack(spacing: 8) {
@@ -93,8 +95,20 @@ public struct AppLockView: View {
                 .padding(.bottom, 32)
             }
         }
-        .task {
-            await lockService.authenticate()
+        .onAppear {
+            if scenePhase == .active && !hasAttemptedAutoAuthInActiveSession {
+                Task { await lockService.authenticate() }
+                hasAttemptedAutoAuthInActiveSession = true
+            }
+        }
+        .onChange(of: scenePhase) { _, newPhase in
+            if newPhase == .background {
+                hasAttemptedAutoAuthInActiveSession = false
+            }
+            if newPhase == .active && !hasAttemptedAutoAuthInActiveSession {
+                Task { await lockService.authenticate() }
+                hasAttemptedAutoAuthInActiveSession = true
+            }
         }
     }
 }

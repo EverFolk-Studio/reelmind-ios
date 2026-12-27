@@ -11,6 +11,7 @@ public final class AppLockService {
     public var isLocked: Bool = false
     public var authenticationError: String? = nil
     public var isPermissionDenied: Bool = false
+    public var isAppActive: Bool = false
     private var isAuthenticating: Bool = false
 
     public var isBiometricEnabled: Bool {
@@ -79,7 +80,11 @@ public final class AppLockService {
         SecurityAuditLogger.shared.log(event: "App Lock emergency unlocked after device owner verification.", severity: .warning)
     }
 
-    public func authenticate() async {
+    public func authenticate(forcePrompt: Bool = false) async {
+        // Guard against concurrent authentication
+        guard !isAuthenticating else { return }
+        // Never call LAContext.evaluatePolicy while backgrounded/inactive (e.g. silent CloudKit pushes).
+        guard forcePrompt || isAppActive else { return }
         guard isBiometricEnabled else {
             isLocked = false
             return

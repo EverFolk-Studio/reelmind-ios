@@ -182,8 +182,10 @@ public struct ReelDetailView: View {
 
                 // Steps
                 if !viewModel.reel.keySteps.isEmpty {
-                    StepsSectionView(steps: viewModel.reel.keySteps)
-                        .padding(.horizontal, 16)
+                    StepsSectionView(steps: viewModel.reel.keySteps) { text in
+                        viewModel.copyToClipboard(text: text)
+                    }
+                    .padding(.horizontal, 16)
                 }
 
                 // Prompts
