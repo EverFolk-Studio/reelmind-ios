@@ -54,7 +54,11 @@ public final class ReelListViewModel {
     @ObservationIgnored private var cachedFilteredReels: [Reel]?
     @ObservationIgnored private var cachedFilteredReelsHiddenRevision: Int = -1
     @ObservationIgnored private var nextReelOffset: Int = 0
-    @ObservationIgnored private var dataGeneration: Int = 0
+    /// Monotonic request-generation token. Any response whose generation does not
+    /// match the latest load is discarded, so a slow earlier workspace can never
+    /// overwrite a newer selection.
+    @ObservationIgnored private var loadGeneration: Int = 0
+    @ObservationIgnored private var inFlightLoadTask: Task<Void, Never>?
 
     private let repository: VaultRepository
     private let pageSize: Int
@@ -135,16 +139,46 @@ public final class ReelListViewModel {
     }
 
     public func loadData() async {
+        // Cancel any in-flight load before starting the new generation so rapid
+        // workspace/org switches never race each other.
+        inFlightLoadTask?.cancel()
+        loadGeneration &+= 1
+        let generation = loadGeneration
         isLoading = true
         errorMessage = nil
         hasMoreReels = false
         isLoadingMoreReels = false
-        dataGeneration &+= 1
+
+        let task = Task { @MainActor [weak self] in
+            guard let self else { return }
+            await self.performLoad(generation: generation)
+        }
+        inFlightLoadTask = task
+        await withTaskCancellationHandler {
+            await task.value
+        } onCancel: {
+            task.cancel()
+        }
+        if generation == loadGeneration {
+            inFlightLoadTask = nil
+        }
+    }
+
+    private func performLoad(generation: Int) async {
+        defer {
+            // Only the latest generation owns `isLoading`; a cancelled stale load
+            // must not flip the spinner off while the newer load is still running.
+            if generation == loadGeneration {
+                isLoading = false
+            }
+        }
+
         do {
             let orgId = selectedOrganization?.id
+            let folderId = selectedFolderId
             let pageSize = self.pageSize
             async let fetchedReels = repository.fetchReels(
-                folderId: selectedFolderId,
+                folderId: folderId,
                 orgId: orgId,
                 limit: pageSize,
                 offset: 0
@@ -153,16 +187,27 @@ public final class ReelListViewModel {
             async let fetchedOrgs = repository.fetchOrganizations()
 
             let reelsPage = try await fetchedReels
+            let foldersPage = try await fetchedFolders
+            let orgs = (try? await fetchedOrgs) ?? []
+
+            guard generation == loadGeneration,
+                  !Task.isCancelled,
+                  orgId == selectedOrganization?.id,
+                  folderId == selectedFolderId else { return }
+
             self.reels = reelsPage
-            self.folders = try await fetchedFolders
-            self.organizations = (try? await fetchedOrgs) ?? []
+            self.folders = foldersPage
+            self.organizations = orgs
             self.nextReelOffset = reelsPage.count
             self.hasMoreReels = reelsPage.count >= pageSize
-            await refreshReelTransferCaches()
+            await refreshReelTransferCaches(generation: generation)
+        } catch is CancellationError {
+            // Cancelled by a newer load: exit cleanly without surfacing an error.
+            return
         } catch {
+            guard generation == loadGeneration, !Task.isCancelled else { return }
             self.errorMessage = error.localizedDescription
         }
-        isLoading = false
     }
 
     /// Loads the next page when the user scrolls near the end of the visible list.
@@ -173,14 +218,18 @@ public final class ReelListViewModel {
         let prefetchThreshold = 5
         guard index >= max(visible.count - prefetchThreshold, 0) else { return }
 
-        isLoadingMoreReels = true
-        defer { isLoadingMoreReels = false }
-
-        let generation = dataGeneration
+        let generation = loadGeneration
         let folderId = selectedFolderId
         let orgId = selectedOrganization?.id
         let offset = nextReelOffset
         let pageSize = self.pageSize
+        isLoadingMoreReels = true
+        defer {
+            if generation == loadGeneration {
+                isLoadingMoreReels = false
+            }
+        }
+
         do {
             let page = try await repository.fetchReels(
                 folderId: folderId,
@@ -188,8 +237,9 @@ public final class ReelListViewModel {
                 limit: pageSize,
                 offset: offset
             )
-            // Ignore stale responses if the scope or data generation changed while awaiting.
-            guard generation == dataGeneration,
+            // Ignore stale responses if the scope, generation or task changed while awaiting.
+            guard generation == loadGeneration,
+                  !Task.isCancelled,
                   folderId == selectedFolderId,
                   orgId == selectedOrganization?.id else { return }
             nextReelOffset = offset + page.count
@@ -201,28 +251,34 @@ public final class ReelListViewModel {
                 }
             }
             hasMoreReels = page.count >= pageSize
+        } catch is CancellationError {
+            return
         } catch {
+            guard generation == loadGeneration, !Task.isCancelled else { return }
             self.errorMessage = error.localizedDescription
         }
     }
 
-    private func refreshReelTransferCaches() async {
+    private func refreshReelTransferCaches(generation: Int) async {
         if selectedOrganization != nil {
             let personalReels = (try? await repository.fetchReels(orgId: nil)) ?? []
+            guard generation == loadGeneration, !Task.isCancelled else { return }
             personalReelsCache = personalReels
             personalReelURLIndex = VaultCatalog.ReelURLIndex(reels: personalReels)
         } else {
-            personalReelsCache = self.reels
-            personalReelURLIndex = VaultCatalog.ReelURLIndex(reels: self.reels)
+            let currentReels = self.reels
+            personalReelsCache = currentReels
+            personalReelURLIndex = VaultCatalog.ReelURLIndex(reels: currentReels)
             var cache: [String: [Reel]] = [:]
+            let organizations = self.organizations
             if !organizations.isEmpty {
                 // Fetch every organization's reels concurrently and consume the collected
                 // results directly instead of re-fetching them sequentially afterwards.
-                let organizations = self.organizations
                 let repository = self.repository
                 let fetched: [(String, [Reel])] = await withTaskGroup(of: (String, [Reel]).self) { group in
                     for org in organizations {
                         group.addTask {
+                            if Task.isCancelled { return (org.id, []) }
                             let reels = (try? await repository.fetchReels(orgId: org.id)) ?? []
                             return (org.id, reels)
                         }
@@ -234,6 +290,7 @@ public final class ReelListViewModel {
                     }
                     return collected
                 }
+                guard generation == loadGeneration, !Task.isCancelled else { return }
                 for (orgId, reels) in fetched where !reels.isEmpty {
                     cache[orgId] = reels
                 }
@@ -435,18 +492,27 @@ public final class ReelListViewModel {
         let affected = reels.filter { reel in
             reel.aiTools.contains { $0.caseInsensitiveCompare(cleanOld) == .orderedSame }
         }
-        for reel in affected {
-            var next = reel.aiTools.map {
-                $0.caseInsensitiveCompare(cleanOld) == .orderedSame ? cleanNew : $0
+        let repository = self.repository
+        let updatedReels = await withTaskGroup(of: Reel?.self) { group in
+            for reel in affected {
+                var next = reel.aiTools.map {
+                    $0.caseInsensitiveCompare(cleanOld) == .orderedSame ? cleanNew : $0
+                }
+                // Deduplicate case-insensitively
+                var seen = Set<String>()
+                next = next.filter { seen.insert($0.lowercased()).inserted }
+                group.addTask {
+                    try? await repository.updateReel(id: reel.id, update: ReelUpdateRequest(aiTools: next))
+                }
             }
-            // Deduplicate case-insensitively
-            var seen = Set<String>()
-            next = next.filter { seen.insert($0.lowercased()).inserted }
-            if let updated = try? await repository.updateReel(id: reel.id, update: ReelUpdateRequest(aiTools: next)),
-               let idx = reels.firstIndex(where: { $0.id == reel.id }) {
-                reels[idx] = updated
+            var updated: [Reel] = []
+            updated.reserveCapacity(affected.count)
+            for await result in group {
+                if let result { updated.append(result) }
             }
+            return updated
         }
+        applyReelUpdates(updatedReels)
         if selectedTool?.caseInsensitiveCompare(cleanOld) == .orderedSame {
             selectedTool = cleanNew
         }
@@ -460,15 +526,41 @@ public final class ReelListViewModel {
         let affected = reels.filter { reel in
             reel.aiTools.contains { $0.caseInsensitiveCompare(clean) == .orderedSame }
         }
-        for reel in affected {
-            let next = reel.aiTools.filter { $0.caseInsensitiveCompare(clean) != .orderedSame }
-            if let updated = try? await repository.updateReel(id: reel.id, update: ReelUpdateRequest(aiTools: next)),
-               let idx = reels.firstIndex(where: { $0.id == reel.id }) {
-                reels[idx] = updated
+        let repository = self.repository
+        let updatedReels = await withTaskGroup(of: Reel?.self) { group in
+            for reel in affected {
+                let next = reel.aiTools.filter { $0.caseInsensitiveCompare(clean) != .orderedSame }
+                group.addTask {
+                    try? await repository.updateReel(id: reel.id, update: ReelUpdateRequest(aiTools: next))
+                }
             }
+            var updated: [Reel] = []
+            updated.reserveCapacity(affected.count)
+            for await result in group {
+                if let result { updated.append(result) }
+            }
+            return updated
         }
+        applyReelUpdates(updatedReels)
         if selectedTool?.caseInsensitiveCompare(clean) == .orderedSame {
             selectedTool = nil
+        }
+    }
+
+    /// Applies concurrently-fetched updates in place using an O(1) id→index map built
+    /// after the awaits so any interleaved MainActor mutations are respected.
+    private func applyReelUpdates(_ updatedReels: [Reel]) {
+        guard !updatedReels.isEmpty else { return }
+        var indexById: [String: Int] = [:]
+        indexById.reserveCapacity(reels.count)
+        for (index, reel) in reels.enumerated() {
+            indexById[reel.id] = index
+        }
+        for updated in updatedReels {
+            guard let index = indexById[updated.id],
+                  reels.indices.contains(index),
+                  reels[index].id == updated.id else { continue }
+            reels[index] = updated
         }
     }
 }

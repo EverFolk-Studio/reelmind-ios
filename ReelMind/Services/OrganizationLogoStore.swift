@@ -101,7 +101,27 @@ public final class OrganizationLogoStore: Sendable {
         return resized.jpegData(compressionQuality: jpegQuality)
     }
 
+    /// Off-main variant of `resizedLogoData(from:maxDimension:)`.
+    ///
+    /// Decoding, downscaling and JPEG compression can take several milliseconds for
+    /// large photos. Running them on a detached, user-initiated task keeps `@MainActor`
+    /// free so picking an organization logo never stalls scrolling or animations.
+    public func resizedLogoDataOffMain(from rawData: Data, maxDimension: CGFloat = 160) async -> Data? {
+        let store = self
+        return await Task.detached(priority: .userInitiated) {
+            store.resizedLogoData(from: rawData, maxDimension: maxDimension)
+        }.value
+    }
+
     // MARK: - Persistence
+
+    /// Off-main variant of `saveLogo(_:for:)` so disk writes never block the UI thread.
+    public func saveLogoOffMain(_ data: Data, for orgId: String) async {
+        let store = self
+        await Task.detached(priority: .userInitiated) {
+            store.saveLogo(data, for: orgId)
+        }.value
+    }
 
     public func saveLogo(_ data: Data, for orgId: String) {
         guard !orgId.isEmpty, !data.isEmpty else { return }

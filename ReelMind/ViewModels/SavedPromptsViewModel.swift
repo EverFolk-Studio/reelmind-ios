@@ -64,7 +64,11 @@ public final class SavedPromptsViewModel {
     @ObservationIgnored private var cachedFilterBarCategories: [String]?
     @ObservationIgnored private var cachedAllKnownCategories: [String]?
     @ObservationIgnored private var nextPromptOffset: Int = 0
-    @ObservationIgnored private var dataGeneration: Int = 0
+    /// Monotonic request-generation token. Any response whose generation does not
+    /// match the latest load is discarded, so a slow earlier workspace can never
+    /// overwrite a newer selection.
+    @ObservationIgnored private var loadGeneration: Int = 0
+    @ObservationIgnored private var inFlightLoadTask: Task<Void, Never>?
 
     private let repository: VaultRepository
     private let pageSize: Int
@@ -211,14 +215,24 @@ public final class SavedPromptsViewModel {
         }
 
         let affected = scopedPrompts.filter { $0.category.caseInsensitiveCompare(cleanOld) == .orderedSame }
-        for var prompt in affected {
-            prompt.category = cleanNew
-            prompt.updatedAt = ISO8601DateFormatter().string(from: Date())
-            if let saved = try? await repository.updateSavedPrompt(prompt),
-               let idx = prompts.firstIndex(where: { $0.id == saved.id }) {
-                prompts[idx] = saved
+        let now = ISO8601DateFormatter().string(from: Date())
+        let repository = self.repository
+        let updated = await withTaskGroup(of: SavedPrompt?.self) { group in
+            for var prompt in affected {
+                prompt.category = cleanNew
+                prompt.updatedAt = now
+                group.addTask {
+                    try? await repository.updateSavedPrompt(prompt)
+                }
             }
+            var results: [SavedPrompt] = []
+            results.reserveCapacity(affected.count)
+            for await saved in group {
+                if let saved { results.append(saved) }
+            }
+            return results
         }
+        applyPromptUpdates(updated)
     }
 
     public func deleteCategory(name: String) async {
@@ -230,40 +244,106 @@ public final class SavedPromptsViewModel {
         }
 
         let affected = scopedPrompts.filter { $0.category.caseInsensitiveCompare(clean) == .orderedSame }
-        for var prompt in affected {
-            prompt.category = "General"
-            prompt.updatedAt = ISO8601DateFormatter().string(from: Date())
-            if let saved = try? await repository.updateSavedPrompt(prompt),
-               let idx = prompts.firstIndex(where: { $0.id == saved.id }) {
-                prompts[idx] = saved
+        let now = ISO8601DateFormatter().string(from: Date())
+        let repository = self.repository
+        let updated = await withTaskGroup(of: SavedPrompt?.self) { group in
+            for var prompt in affected {
+                prompt.category = "General"
+                prompt.updatedAt = now
+                group.addTask {
+                    try? await repository.updateSavedPrompt(prompt)
+                }
             }
+            var results: [SavedPrompt] = []
+            results.reserveCapacity(affected.count)
+            for await saved in group {
+                if let saved { results.append(saved) }
+            }
+            return results
+        }
+        applyPromptUpdates(updated)
+    }
+
+    /// Applies concurrently-fetched updates in place using an O(1) id→index map built
+    /// after the awaits so any interleaved MainActor mutations are respected.
+    private func applyPromptUpdates(_ updated: [SavedPrompt]) {
+        guard !updated.isEmpty else { return }
+        var indexById: [String: Int] = [:]
+        indexById.reserveCapacity(prompts.count)
+        for (index, prompt) in prompts.enumerated() {
+            indexById[prompt.id] = index
+        }
+        for saved in updated {
+            guard let index = indexById[saved.id],
+                  prompts.indices.contains(index),
+                  prompts[index].id == saved.id else { continue }
+            prompts[index] = saved
         }
     }
 
     public func loadPrompts() async {
+        // Cancel any in-flight load before starting the new generation so rapid
+        // workspace/org switches never race each other.
+        inFlightLoadTask?.cancel()
+        loadGeneration &+= 1
+        let generation = loadGeneration
         isLoading = true
         errorMessage = nil
         hasMorePrompts = false
         isLoadingMorePrompts = false
-        dataGeneration &+= 1
         loadCustomCategories()
+
+        let task = Task { @MainActor [weak self] in
+            guard let self else { return }
+            await self.performLoadPrompts(generation: generation)
+        }
+        inFlightLoadTask = task
+        await withTaskCancellationHandler {
+            await task.value
+        } onCancel: {
+            task.cancel()
+        }
+        if generation == loadGeneration {
+            inFlightLoadTask = nil
+        }
+    }
+
+    private func performLoadPrompts(generation: Int) async {
+        defer {
+            // Only the latest generation owns `isLoading`; a cancelled stale load
+            // must not flip the spinner off while the newer load is still running.
+            if generation == loadGeneration {
+                isLoading = false
+            }
+        }
+
         do {
             let orgId = selectedOrganization?.id
             let pageSize = self.pageSize
             async let loadedOrgs = repository.fetchOrganizations()
             async let loadedFolders = repository.fetchFolders(orgId: orgId)
             async let loadedPrompts = repository.fetchSavedPrompts(orgId: orgId, limit: pageSize, offset: 0)
-            self.organizations = (try? await loadedOrgs) ?? []
-            self.vaultFolders = (try? await loadedFolders) ?? []
+            let orgs = (try? await loadedOrgs) ?? []
+            let folders = (try? await loadedFolders) ?? []
             let promptsPage = try await loadedPrompts
+
+            guard generation == loadGeneration,
+                  !Task.isCancelled,
+                  orgId == selectedOrganization?.id else { return }
+
+            self.organizations = orgs
+            self.vaultFolders = folders
             self.prompts = promptsPage
             self.nextPromptOffset = promptsPage.count
             self.hasMorePrompts = promptsPage.count >= pageSize
-            await refreshTransferCaches()
+            await refreshTransferCaches(generation: generation)
+        } catch is CancellationError {
+            // Cancelled by a newer load: exit cleanly without surfacing an error.
+            return
         } catch {
+            guard generation == loadGeneration, !Task.isCancelled else { return }
             self.errorMessage = error.localizedDescription
         }
-        isLoading = false
     }
 
     /// Loads the next page when the user scrolls near the end of the visible list.
@@ -274,16 +354,22 @@ public final class SavedPromptsViewModel {
         let prefetchThreshold = 5
         guard index >= max(visible.count - prefetchThreshold, 0) else { return }
 
-        isLoadingMorePrompts = true
-        defer { isLoadingMorePrompts = false }
-
-        let generation = dataGeneration
+        let generation = loadGeneration
         let orgId = selectedOrganization?.id
         let offset = nextPromptOffset
         let pageSize = self.pageSize
+        isLoadingMorePrompts = true
+        defer {
+            if generation == loadGeneration {
+                isLoadingMorePrompts = false
+            }
+        }
+
         do {
             let page = try await repository.fetchSavedPrompts(orgId: orgId, limit: pageSize, offset: offset)
-            guard generation == dataGeneration, orgId == selectedOrganization?.id else { return }
+            guard generation == loadGeneration,
+                  !Task.isCancelled,
+                  orgId == selectedOrganization?.id else { return }
             nextPromptOffset = offset + page.count
             if !page.isEmpty {
                 let existingIds = Set(prompts.map(\.id))
@@ -293,28 +379,34 @@ public final class SavedPromptsViewModel {
                 }
             }
             hasMorePrompts = page.count >= pageSize
+        } catch is CancellationError {
+            return
         } catch {
+            guard generation == loadGeneration, !Task.isCancelled else { return }
             self.errorMessage = error.localizedDescription
         }
     }
 
-    private func refreshTransferCaches() async {
+    private func refreshTransferCaches(generation: Int) async {
         if selectedOrganization != nil {
             let personalPrompts = (try? await repository.fetchSavedPrompts(orgId: nil)) ?? []
+            guard generation == loadGeneration, !Task.isCancelled else { return }
             personalPromptsCache = personalPrompts
             personalPromptIndex = VaultCatalog.PromptKeyIndex(prompts: personalPrompts)
         } else {
-            personalPromptsCache = self.prompts
-            personalPromptIndex = VaultCatalog.PromptKeyIndex(prompts: self.prompts)
+            let currentPrompts = self.prompts
+            personalPromptsCache = currentPrompts
+            personalPromptIndex = VaultCatalog.PromptKeyIndex(prompts: currentPrompts)
             var cache: [String: [SavedPrompt]] = [:]
+            let organizations = self.organizations
             if !organizations.isEmpty {
                 // Fetch every organization's prompts concurrently and consume the collected
                 // results directly instead of re-fetching them sequentially afterwards.
-                let organizations = self.organizations
                 let repository = self.repository
                 let fetched: [(String, [SavedPrompt])] = await withTaskGroup(of: (String, [SavedPrompt]).self) { group in
                     for org in organizations {
                         group.addTask {
+                            if Task.isCancelled { return (org.id, []) }
                             let prompts = (try? await repository.fetchSavedPrompts(orgId: org.id)) ?? []
                             return (org.id, prompts)
                         }
@@ -326,6 +418,7 @@ public final class SavedPromptsViewModel {
                     }
                     return collected
                 }
+                guard generation == loadGeneration, !Task.isCancelled else { return }
                 for (orgId, prompts) in fetched where !prompts.isEmpty {
                     cache[orgId] = prompts
                 }

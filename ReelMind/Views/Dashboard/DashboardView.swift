@@ -19,6 +19,7 @@ public struct DashboardView: View {
     @State private var selectedOrgLogoItem: PhotosPickerItem? = nil
     @State private var showOrgLogoPicker = false
     @State private var logoRefreshToken = UUID()
+    @State private var orgLogoProcessingTask: Task<Void, Never>? = nil
     @State private var showingCloudKitShareSheet = false
     @State private var shareShare: CKShare?
     @State private var shareContainer: CKContainer?
@@ -419,22 +420,36 @@ public struct DashboardView: View {
                 await viewModel.loadData()
             }
             .onChange(of: selectedOrgLogoItem) { _, newItem in
+                // Rapid re-picks must cancel the previous decode/resize/upload pipeline
+                // so a stale logo can never overwrite the latest selection.
+                orgLogoProcessingTask?.cancel()
                 guard let newItem, let org = viewModel.selectedOrganization else {
                     selectedOrgLogoItem = nil
                     return
                 }
-                Task {
-                    let raw = try? await newItem.loadTransferable(type: Data.self)
-                    guard let raw,
-                          let resized = OrganizationLogoStore.shared.resizedLogoData(from: raw) else {
-                        selectedOrgLogoItem = nil
+                orgLogoProcessingTask = Task {
+                    guard let raw = try? await newItem.loadTransferable(type: Data.self) else {
+                        if !Task.isCancelled { selectedOrgLogoItem = nil }
                         return
                     }
-                    OrganizationLogoStore.shared.saveLogo(resized, for: org.id)
+                    guard !Task.isCancelled else { return }
+                    let store = OrganizationLogoStore.shared
+                    // Decode, downscale and JPEG compression run on a detached task so
+                    // `@MainActor` stays responsive while the photo is processed.
+                    guard let resized = await store.resizedLogoDataOffMain(from: raw) else {
+                        if !Task.isCancelled { selectedOrgLogoItem = nil }
+                        return
+                    }
+                    guard !Task.isCancelled else { return }
+                    await store.saveLogoOffMain(resized, for: org.id)
+                    guard !Task.isCancelled else { return }
                     logoRefreshToken = UUID()
                     selectedOrgLogoItem = nil
                     await viewModel.updateOrganizationLogo(data: resized)
                 }
+            }
+            .onDisappear {
+                orgLogoProcessingTask?.cancel()
             }
             .alert("ReelMind", isPresented: Binding(
                 get: { viewModel.statusAlertMessage != nil },

@@ -1359,6 +1359,198 @@ struct ReelMindTests {
         await promptVM.loadPrompts()
         #expect(promptsRecorder.calls.filter { $0 == "local.fetchSavedPrompts" }.count == 3)
     }
+
+    // MARK: - Phase 2 Block 2: Off-Main Resize, Request Generation & Concurrent Batches
+
+    @Test("OrganizationLogoStore resizes and compresses off the main actor")
+    func organizationLogoStoreResizesOffMain() async {
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: 400, height: 200))
+        let image = renderer.image { context in
+            UIColor.systemBlue.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 400, height: 200))
+        }
+        guard let raw = image.pngData() else {
+            Issue.record("Could not encode source image")
+            return
+        }
+
+        let resized = await OrganizationLogoStore.shared.resizedLogoDataOffMain(from: raw, maxDimension: 160)
+        if let resized, let decoded = UIImage(data: resized) {
+            #expect(max(decoded.size.width, decoded.size.height) <= 161)
+        } else {
+            Issue.record("Off-main resize did not return a decodable JPEG")
+        }
+        let invalid = await OrganizationLogoStore.shared.resizedLogoDataOffMain(from: Data([0x00, 0x01]))
+        #expect(invalid == nil)
+    }
+
+    @Test("ReelListViewModel cancels stale loads and ignores older responses/errors")
+    @MainActor
+    func reelListViewModelCancelsStaleLoad() async {
+        let started = LockedCounter()
+        let hook: @Sendable (Int) async throws -> Void = { call in
+            started.increment()
+            if call == 1 {
+                // Simulate an uncooperative slow network response that ignores cancellation.
+                await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                    DispatchQueue.global().asyncAfter(deadline: .now() + 0.2) {
+                        continuation.resume()
+                    }
+                }
+                throw ReelMindError.serverError(message: "stale request failure")
+            }
+        }
+        let reels = [
+            Reel(id: "a-1", url: "https://instagram.com/reel/a1", platform: "Instagram", title: "A1", summary: "", orgId: "org-a"),
+            Reel(id: "b-1", url: "https://instagram.com/reel/b1", platform: "Instagram", title: "B1", summary: "", orgId: "org-b")
+        ]
+        let store = MockVaultStore(
+            label: "local",
+            recorder: VaultCallRecorder(),
+            reels: reels,
+            prompts: [],
+            fetchReelsHook: hook
+        )
+        let repository = VaultRepository(localAdapter: store, remoteAdapter: store, modeProvider: { false })
+        let vm = ReelListViewModel(repository: repository)
+        let orgA = Organization(id: "org-a", name: "Org A", slug: "org-a")
+        let orgB = Organization(id: "org-b", name: "Org B", slug: "org-b")
+
+        vm.selectedOrganization = orgA
+        let slowLoad = Task { @MainActor in await vm.loadData() }
+        await waitFor(started, atLeast: 1)
+
+        vm.selectedOrganization = orgB
+        let fastLoad = Task { @MainActor in await vm.loadData() }
+        await fastLoad.value
+        await slowLoad.value
+
+        #expect(vm.reels.map(\.id) == ["b-1"])
+        #expect(vm.selectedOrganization?.id == "org-b")
+        #expect(vm.errorMessage == nil)
+        #expect(vm.isLoading == false)
+    }
+
+    @Test("SavedPromptsViewModel cancels in-flight load cleanly without errorMessage")
+    @MainActor
+    func savedPromptsViewModelCancelsInFlightLoad() async {
+        let started = LockedCounter()
+        let hook: @Sendable (Int) async throws -> Void = { call in
+            started.increment()
+            if call == 1 {
+                // Cooperative sleep throws CancellationError when the newer load cancels us.
+                try await Task.sleep(nanoseconds: 5_000_000_000)
+            }
+        }
+        let prompts = [
+            SavedPrompt(id: "pa-1", title: "PA1", content: "A", category: "General", orgId: "org-a"),
+            SavedPrompt(id: "pb-1", title: "PB1", content: "B", category: "General", orgId: "org-b")
+        ]
+        let store = MockVaultStore(
+            label: "local",
+            recorder: VaultCallRecorder(),
+            reels: [],
+            prompts: prompts,
+            fetchSavedPromptsHook: hook
+        )
+        let repository = VaultRepository(localAdapter: store, remoteAdapter: store, modeProvider: { false })
+        let vm = SavedPromptsViewModel(repository: repository)
+        let orgA = Organization(id: "org-a", name: "Org A", slug: "org-a")
+        let orgB = Organization(id: "org-b", name: "Org B", slug: "org-b")
+
+        vm.selectedOrganization = orgA
+        let slowLoad = Task { @MainActor in await vm.loadPrompts() }
+        await waitFor(started, atLeast: 1)
+
+        vm.selectedOrganization = orgB
+        let fastLoad = Task { @MainActor in await vm.loadPrompts() }
+        await fastLoad.value
+        await slowLoad.value
+
+        #expect(vm.prompts.map(\.id) == ["pb-1"])
+        #expect(vm.errorMessage == nil)
+        #expect(vm.isLoading == false)
+    }
+
+    @Test("ReelListViewModel renameTool/deleteTool update all affected reels concurrently")
+    @MainActor
+    func reelListViewModelBatchToolUpdatesRunConcurrently() async {
+        let reels = (1...3).map { idx in
+            Reel(
+                id: "tool-reel-\(idx)",
+                url: "https://instagram.com/reel/tool\(idx)",
+                platform: "Instagram",
+                title: "Tool Reel \(idx)",
+                summary: "",
+                aiTools: ["OldTool", "KeepTool"]
+            )
+        }
+        let probe = ConcurrencyProbe()
+        let recorder = VaultCallRecorder()
+        let store = MockVaultStore(
+            label: "local",
+            recorder: recorder,
+            reels: reels,
+            prompts: [],
+            updateReelHook: { await probe.enterAndHold(nanoseconds: 40_000_000) }
+        )
+        let repository = VaultRepository(localAdapter: store, remoteAdapter: store, modeProvider: { false })
+        let vm = ReelListViewModel(repository: repository)
+        await vm.loadData()
+
+        await vm.renameTool(from: "OldTool", to: "NewTool")
+        #expect(vm.reels.allSatisfy { $0.aiTools == ["NewTool", "KeepTool"] })
+        #expect(probe.maxConcurrent == 3)
+
+        await vm.deleteTool(name: "NewTool")
+        #expect(vm.reels.allSatisfy { $0.aiTools == ["KeepTool"] })
+        #expect(recorder.calls.filter { $0 == "local.updateReel" }.count == 6)
+    }
+
+    @Test("SavedPromptsViewModel renameCategory/deleteCategory update prompts concurrently")
+    @MainActor
+    func savedPromptsViewModelBatchCategoryUpdatesRunConcurrently() async {
+        let prompts = (1...3).map { idx in
+            SavedPrompt(
+                id: "cat-prompt-\(idx)",
+                title: "Prompt \(idx)",
+                content: "Content \(idx)",
+                category: "Legacy",
+                createdAt: "2026-04-0\(idx)T00:00:00Z",
+                updatedAt: "2026-04-0\(idx)T00:00:00Z"
+            )
+        }
+        let probe = ConcurrencyProbe()
+        let recorder = VaultCallRecorder()
+        let store = MockVaultStore(
+            label: "local",
+            recorder: recorder,
+            reels: [],
+            prompts: prompts,
+            updateSavedPromptHook: { await probe.enterAndHold(nanoseconds: 40_000_000) }
+        )
+        let repository = VaultRepository(localAdapter: store, remoteAdapter: store, modeProvider: { false })
+        let vm = SavedPromptsViewModel(repository: repository)
+        await vm.loadPrompts()
+
+        await vm.renameCategory(from: "Legacy", to: "Modern")
+        #expect(vm.prompts.allSatisfy { $0.category == "Modern" })
+        #expect(probe.maxConcurrent == 3)
+
+        await vm.deleteCategory(name: "Modern")
+        #expect(vm.prompts.allSatisfy { $0.category == "General" })
+        #expect(recorder.calls.filter { $0 == "local.updateSavedPrompt" }.count == 6)
+    }
+
+    /// Yields the MainActor until `counter` reaches `target` or the safety cap is hit.
+    @MainActor
+    private func waitFor(_ counter: LockedCounter, atLeast target: Int) async {
+        var attempts = 0
+        while counter.value < target && attempts < 10_000 {
+            attempts += 1
+            await Task.yield()
+        }
+    }
 }
 
     @Test("SubscriptionService cloudMonthlyProductID constant")
@@ -1407,12 +1599,69 @@ private final class VaultCallRecorder: @unchecked Sendable {
     }
 }
 
+private final class LockedCounter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var count = 0
+
+    @discardableResult
+    func increment() -> Int {
+        lock.lock()
+        defer { lock.unlock() }
+        count += 1
+        return count
+    }
+
+    var value: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return count
+    }
+}
+
+/// Records how many async operations overlap, proving batch updates run via a task group.
+private final class ConcurrencyProbe: @unchecked Sendable {
+    private let lock = NSLock()
+    private var active = 0
+    private var peak = 0
+
+    var maxConcurrent: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return peak
+    }
+
+    private func enter() {
+        lock.lock()
+        active += 1
+        peak = max(peak, active)
+        lock.unlock()
+    }
+
+    private func leave() {
+        lock.lock()
+        active -= 1
+        lock.unlock()
+    }
+
+    func enterAndHold(nanoseconds: UInt64) async {
+        enter()
+        try? await Task.sleep(nanoseconds: nanoseconds)
+        leave()
+    }
+}
+
 private struct MockVaultStore: VaultStore {
     let label: String
     let recorder: VaultCallRecorder
     let reels: [Reel]
     let prompts: [SavedPrompt]
     var organizations: [Organization] = []
+    var fetchReelsHook: (@Sendable (Int) async throws -> Void)? = nil
+    var fetchSavedPromptsHook: (@Sendable (Int) async throws -> Void)? = nil
+    var updateReelHook: (@Sendable () async -> Void)? = nil
+    var updateSavedPromptHook: (@Sendable () async -> Void)? = nil
+    var reelsCallCounter = LockedCounter()
+    var promptsCallCounter = LockedCounter()
 
     var isLocal: Bool { label == "local" }
     var hasAICredentials: Bool { true }
@@ -1431,7 +1680,18 @@ private struct MockVaultStore: VaultStore {
 
     func fetchReels(orgId: String?, folderId: String?, limit: Int?, offset: Int?) async throws -> [Reel] {
         record("fetchReels")
-        return Self.paginate(reels, limit: limit, offset: offset)
+        let callIndex = reelsCallCounter.increment()
+        if let fetchReelsHook {
+            try await fetchReelsHook(callIndex)
+        }
+        let scoped = reels.filter { reel in
+            guard reel.orgId == orgId else { return false }
+            if let folderId, !folderId.isEmpty {
+                return reel.folderId == folderId
+            }
+            return true
+        }
+        return Self.paginate(scoped, limit: limit, offset: offset)
     }
 
     func fetchReel(id: String) async throws -> Reel {
@@ -1452,9 +1712,19 @@ private struct MockVaultStore: VaultStore {
 
     func updateReel(id: String, request: ReelUpdateRequest) async throws -> Reel {
         record("updateReel")
-        guard let reel = reels.first(where: { $0.id == id }) else {
+        if let updateReelHook {
+            await updateReelHook()
+        }
+        guard let index = reels.firstIndex(where: { $0.id == id }) else {
             throw ReelMindError.serverError(message: "Missing mock reel.")
         }
+        var reel = reels[index]
+        if let status = request.status { reel.status = status }
+        if let userNotes = request.userNotes { reel.userNotes = userNotes }
+        if let title = request.title { reel.title = title }
+        if let tags = request.tags { reel.tags = tags }
+        if let aiTools = request.aiTools { reel.aiTools = aiTools }
+        if let folderId = request.folderId { reel.folderId = folderId }
         return reel
     }
 
@@ -1493,7 +1763,12 @@ private struct MockVaultStore: VaultStore {
 
     func fetchSavedPrompts(orgId: String?, limit: Int?, offset: Int?) async throws -> [SavedPrompt] {
         record("fetchSavedPrompts")
-        return Self.paginate(prompts, limit: limit, offset: offset)
+        let callIndex = promptsCallCounter.increment()
+        if let fetchSavedPromptsHook {
+            try await fetchSavedPromptsHook(callIndex)
+        }
+        let scoped = prompts.filter { $0.orgId == orgId }
+        return Self.paginate(scoped, limit: limit, offset: offset)
     }
 
     func createSavedPrompt(_ prompt: SavedPrompt) async throws -> SavedPrompt {
@@ -1503,6 +1778,9 @@ private struct MockVaultStore: VaultStore {
 
     func updateSavedPrompt(_ prompt: SavedPrompt) async throws -> SavedPrompt {
         record("updateSavedPrompt")
+        if let updateSavedPromptHook {
+            await updateSavedPromptHook()
+        }
         return prompt
     }
 
