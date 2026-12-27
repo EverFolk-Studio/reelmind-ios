@@ -44,7 +44,6 @@
 		5F5CD53C5DBA52529C989065 /* APIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6CE3087ABBC6837AFEC9CEB /* APIClient.swift */; };
 		62F0273B484DDA92D3377570 /* Folder.swift in Sources */ = {isa = PBXBuildFile; fileRef = A16B291A9B3F96628D400C7F /* Folder.swift */; };
 		639280C4F2ECE98D3DDA2770 /* FolderFilterBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBF594858F29B2112117D97B /* FolderFilterBar.swift */; };
-		66697DFC29BBA8348E5D5B5F /* PromptStudioView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5ED68DC7341E069DDA36B9F4 /* PromptStudioView.swift */; };
 		668FA926EE7EC08190B6FFFC /* AnalyticsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA524EFB0A484C0424DE2309 /* AnalyticsService.swift */; };
 		724C2392FE3CD25A076788F2 /* MainTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 042D08C1E06B8815EFB9349E /* MainTabView.swift */; };
 		7554510BE53335D35448936D /* Folder.swift in Sources */ = {isa = PBXBuildFile; fileRef = A16B291A9B3F96628D400C7F /* Folder.swift */; };
@@ -173,7 +172,6 @@
 		5709C24C1339476FB584CC3F /* SavedPromptsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedPromptsView.swift; sourceTree = "<group>"; };
 		5743F77523A578756A34D48C /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
 		5CDCC6EB4B487DFA88880CA8 /* ReviewPromptService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewPromptService.swift; sourceTree = "<group>"; };
-		5ED68DC7341E069DDA36B9F4 /* PromptStudioView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PromptStudioView.swift; sourceTree = "<group>"; };
 		5FDB902C4817E2A3F3F0668F /* ReelListViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReelListViewModel.swift; sourceTree = "<group>"; };
 		62EAE6383A6B89E048A2FFBD /* OrganizationBadgeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrganizationBadgeView.swift; sourceTree = "<group>"; };
 		64CE6EC88FF8EA87FABD7863 /* CloudKitSyncService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudKitSyncService.swift; sourceTree = "<group>"; };
@@ -285,7 +283,6 @@
 			isa = PBXGroup;
 			children = (
 				27C94E49458E18C524618639 /* AskVaultView.swift */,
-				5ED68DC7341E069DDA36B9F4 /* PromptStudioView.swift */,
 			);
 			path = Vault;
 			sourceTree = "<group>";
@@ -686,7 +683,6 @@
 				BED9B5D9353AAC5D8628845C /* PromptCardRow.swift in Sources */,
 				77300DAD0C9C213DA9FB1E12 /* PromptEditorSheet.swift in Sources */,
 				144EEEBEFB71DB5C9E4D2793 /* PromptFilterBar.swift in Sources */,
-				66697DFC29BBA8348E5D5B5F /* PromptStudioView.swift in Sources */,
 				4FBC57141A27009B74659348 /* PromptVariation.swift in Sources */,
 				B0BDB1CEDE24F3A2B18FE662 /* PromptVaultViewModel.swift in Sources */,
 				58CE9B112005118EC1E6369F /* PromptsSectionView.swift in Sources */,

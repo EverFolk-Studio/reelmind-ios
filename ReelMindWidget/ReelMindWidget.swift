@@ -174,7 +174,7 @@ struct ReelMindSummaryWidgetView: View {
                     }
 
                     Link(destination: URL(string: "reelmind://studio")!) {
-                        Label("Studio", systemImage: "sparkles")
+                        Label("Prompts", systemImage: "text.book.closed.fill")
                             .font(.caption.bold())
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 8)
@@ -199,7 +199,7 @@ struct ReelMindSummaryWidget: Widget {
             ReelMindSummaryWidgetView(entry: entry)
         }
         .configurationDisplayName("Resumen de Bóveda")
-        .description("Consulta tus reels y prompts y abre Ask AI o Studio en un toque.")
+        .description("Consulta tus reels y prompts y abre Ask AI o Prompts en un toque.")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular])
         .contentMarginsDisabled()
     }

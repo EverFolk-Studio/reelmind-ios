@@ -13,12 +13,6 @@ public struct MainTabView: View {
                 }
                 .tag(0)
 
-            PromptStudioView()
-                .tabItem {
-                    Label("Studio", systemImage: "sparkles")
-                }
-                .tag(1)
-
             SavedPromptsView()
                 .tabItem {
                     Label("Prompts", systemImage: "text.book.closed.fill")
@@ -42,7 +36,7 @@ public struct MainTabView: View {
             case "vault":
                 selectedTab = 0
             case "studio":
-                selectedTab = 1
+                selectedTab = 4
             case "ask":
                 selectedTab = 2
             case "settings":
