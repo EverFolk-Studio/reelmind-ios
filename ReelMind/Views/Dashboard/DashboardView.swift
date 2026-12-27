@@ -6,7 +6,8 @@ import CloudKit
 public struct DashboardView: View {
     @State public var viewModel = ReelListViewModel()
     @State private var showingIngestionSheet = false
-    @State private var showReportConfirmation = false
+    @State private var reelPendingReport: Reel?
+    @State private var authorPendingBlock: String?
     @State private var showingFoldersSheet = false
     @State private var showingToolsSheet = false
     @State private var showNewOrgAlert = false
@@ -22,6 +23,7 @@ public struct DashboardView: View {
     @State private var shareShare: CKShare?
     @State private var shareContainer: CKContainer?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.openURL) private var openURL
     private let shareTip = ShareExtensionTip()
 
     public init() {}
@@ -167,19 +169,21 @@ public struct DashboardView: View {
                                         )
                                     }
                                     .disabled(alreadyPersonal)
-                                    // MARK: - Report & Hide UGC
-                                    Button(role: .destructive) { showReportConfirmation = true }
-                                    label: {
-                                        Label("Reportar y ocultar", systemImage: "flag")
-                                    }
-                                    .confirmationDialog("¿Reportar y ocultar este elemento?",
-                                                        isPresented: $showReportConfirmation) {
-                                        Button("Reportar", role: .destructive) {
-                                            Task { await viewModel.hideAndReportReel(reel) }
-                                        }
-                                        Button("Cancelar", role: .cancel) { }
-                                    } message: {
-                                        Text("¿Estás seguro de que quieres reportar y ocultar este reel?")
+                                }
+
+                                // MARK: - Report & Block UGC (App Store Guideline 1.2)
+                                Divider()
+                                Button(role: .destructive) {
+                                    reelPendingReport = reel
+                                } label: {
+                                    Label("Reportar contenido", systemImage: "flag")
+                                }
+                                if let author = reel.author,
+                                   !author.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                                    Button(role: .destructive) {
+                                        authorPendingBlock = author
+                                    } label: {
+                                        Label("Bloquear autor @\(author)", systemImage: "person.crop.circle.badge.xmark")
                                     }
                                 }
                             }
@@ -433,6 +437,51 @@ public struct DashboardView: View {
                 }
             } message: {
                 Text(viewModel.statusAlertMessage ?? "")
+            }
+            .confirmationDialog(
+                "¿Reportar este contenido?",
+                isPresented: Binding(
+                    get: { reelPendingReport != nil },
+                    set: { if !$0 { reelPendingReport = nil } }
+                ),
+                titleVisibility: .visible
+            ) {
+                Button("Reportar y ocultar", role: .destructive) {
+                    guard let reel = reelPendingReport else { return }
+                    reelPendingReport = nil
+                    let mailURL = SupportContact.reportContentURL(for: reel)
+                    Task {
+                        await viewModel.hideAndReportReel(reel)
+                        if let mailURL {
+                            openURL(mailURL)
+                        }
+                    }
+                }
+                Button("Cancelar", role: .cancel) {
+                    reelPendingReport = nil
+                }
+            } message: {
+                Text("El contenido se ocultará de tu bóveda. También puedes enviarnos un correo con los detalles para que lo revisemos.")
+            }
+            .confirmationDialog(
+                "¿Bloquear este autor?",
+                isPresented: Binding(
+                    get: { authorPendingBlock != nil },
+                    set: { if !$0 { authorPendingBlock = nil } }
+                ),
+                titleVisibility: .visible
+            ) {
+                Button("Bloquear autor", role: .destructive) {
+                    if let author = authorPendingBlock {
+                        viewModel.blockAuthor(author)
+                    }
+                    authorPendingBlock = nil
+                }
+                Button("Cancelar", role: .cancel) {
+                    authorPendingBlock = nil
+                }
+            } message: {
+                Text(authorPendingBlock.map { "No volverás a ver contenido de @\($0) en ninguna de tus bóvedas." } ?? "")
             }
             .sheet(isPresented: $showingToolsSheet) {
                 ManageReelToolsSheet(viewModel: viewModel)

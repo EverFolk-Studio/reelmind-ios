@@ -76,6 +76,9 @@ targets:
         excludes:
           - "Info.plist"
           - "ReelMindWidget.entitlements"
+          - "PrivacyInfo.xcprivacy"
+      - path: ReelMindWidget/PrivacyInfo.xcprivacy
+        buildPhase: resources
       - path: ReelMind/Models
     settings:
       base:

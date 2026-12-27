@@ -83,6 +83,7 @@
 		9643119C21B188F2A7AA1B0A /* LocalVaultService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A204BB9EA56AF8E498661E6 /* LocalVaultService.swift */; };
 		96F7426A0AA8095699252480 /* IngestionSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A8B09BF3CDFB85AC258ED4F /* IngestionSheetView.swift */; };
 		99F08A55452FD3709E890EC7 /* VaultRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E731E0677D99EF801D59631 /* VaultRepository.swift */; };
+		9A8EFA917D5DC91FCE6C18CE /* SupportContact.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F4599AF30560A7150AB4F8D /* SupportContact.swift */; };
 		9EDCC4D335FFFC6BF46428BE /* PromptVariation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89C1E347AAA17F3F082C6FA0 /* PromptVariation.swift */; };
 		9F56E2E59B00E58D94BD597C /* ReelMindApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8B10C16A0691B2B8C73B75B /* ReelMindApp.swift */; };
 		9FF61F30C0A43693C016DECD /* Folder.swift in Sources */ = {isa = PBXBuildFile; fileRef = A16B291A9B3F96628D400C7F /* Folder.swift */; };
@@ -97,6 +98,7 @@
 		B419761E5D99D6004191E02A /* GeminiService.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEFA16C301AA1291B0BC58FB /* GeminiService.swift */; };
 		B68F7D955F8AC9B51DE1A466 /* AboutSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 324FB73946A3EFFB6A132B9A /* AboutSection.swift */; };
 		B74FE61EF7236700CAD650C0 /* Organization.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C83CCEA210FEEF39FA032D8 /* Organization.swift */; };
+		BBF565847140BFDE7F2B6560 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 6FC1E275984B37082A6FFBEC /* PrivacyInfo.xcprivacy */; };
 		BE79E2323C3563A0DFDBAC8C /* AppLockService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E9C691A1665BD5D76998431 /* AppLockService.swift */; };
 		BED9B5D9353AAC5D8628845C /* PromptCardRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1C56C821CEAED2894D5B66E /* PromptCardRow.swift */; };
 		C4E5585AF8B15D7C8C41E5B0 /* CloudKitSyncService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64CE6EC88FF8EA87FABD7863 /* CloudKitSyncService.swift */; };
@@ -104,6 +106,7 @@
 		C57781A83B7C9BD592B1A594 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5743F77523A578756A34D48C /* AppSettings.swift */; };
 		C61BAEB81839D7B705381CA1 /* CrashDiagnosticsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5038FD2E1C9A349D9A9F77F7 /* CrashDiagnosticsService.swift */; };
 		C625F9BBB3975D61B8D7D5F7 /* ReviewPromptService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CDCC6EB4B487DFA88880CA8 /* ReviewPromptService.swift */; };
+		C70E940722FAC07042FE2FD5 /* SupportContact.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F4599AF30560A7150AB4F8D /* SupportContact.swift */; };
 		D0E518F57BDD3CFBAD9578B2 /* OAuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6D78B6D468F93A9FC61AE5D /* OAuthService.swift */; };
 		D171F43A35D61AB9EC3B5142 /* NeoBrutalismTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C8D2674C6588108C5ECC2E5 /* NeoBrutalismTheme.swift */; };
 		D372948ECEE3C0F6180E8FD9 /* PlatformIconView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54347D066E4D223387BCE8E8 /* PlatformIconView.swift */; };
@@ -187,6 +190,7 @@
 		3B04E00B43747EAC64E94087 /* Reel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Reel.swift; sourceTree = "<group>"; };
 		3B50CCDFC980C915D291825F /* ManageReelFoldersSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManageReelFoldersSheet.swift; sourceTree = "<group>"; };
 		3E55A1BE8DAA0C0B08C26ADC /* SettingsViewModel+DataPrivacy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SettingsViewModel+DataPrivacy.swift"; sourceTree = "<group>"; };
+		3F4599AF30560A7150AB4F8D /* SupportContact.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupportContact.swift; sourceTree = "<group>"; };
 		4A108FC28D24B3760DDED42D /* CloudAccountSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudAccountSection.swift; sourceTree = "<group>"; };
 		4A8B09BF3CDFB85AC258ED4F /* IngestionSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IngestionSheetView.swift; sourceTree = "<group>"; };
 		4BBE79BD2FF4DF3C2951A606 /* CloudSubscriptionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudSubscriptionView.swift; sourceTree = "<group>"; };
@@ -206,6 +210,7 @@
 		6A204BB9EA56AF8E498661E6 /* LocalVaultService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalVaultService.swift; sourceTree = "<group>"; };
 		6C3C3115346154F2065A7FA6 /* HTTPTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HTTPTransport.swift; sourceTree = "<group>"; };
 		6EB18E559BF21E26E5EDE4BA /* PromptsSectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PromptsSectionView.swift; sourceTree = "<group>"; };
+		6FC1E275984B37082A6FFBEC /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		7083630CAA0CC3E32313F630 /* SecuritySection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SecuritySection.swift; sourceTree = "<group>"; };
 		7B1309F78AD30D79BAED04C0 /* IngestionViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IngestionViewModel.swift; sourceTree = "<group>"; };
 		88FAC099C3706696A6932023 /* StoreKitConfig.storekit */ = {isa = PBXFileReference; path = StoreKitConfig.storekit; sourceTree = "<group>"; };
@@ -298,6 +303,7 @@
 		31ABAE998892E3F0B061EB31 /* ReelMindWidget */ = {
 			isa = PBXGroup;
 			children = (
+				6FC1E275984B37082A6FFBEC /* PrivacyInfo.xcprivacy */,
 				A71D6A9A7E98D11B23E9E41A /* ReelMindWidget.swift */,
 				A3C8B2F1A06F273A1BD29C78 /* WidgetVaultReader.swift */,
 			);
@@ -337,6 +343,7 @@
 				5CDCC6EB4B487DFA88880CA8 /* ReviewPromptService.swift */,
 				4EA93686958C4E652895EA2F /* SecurityAuditLogger.swift */,
 				9CA629BE65BE01C3AAAD0609 /* SubscriptionService.swift */,
+				3F4599AF30560A7150AB4F8D /* SupportContact.swift */,
 				21E3E40800C21795EAD27504 /* ToolCatalogStore.swift */,
 				AE8F874DD7F0C4F567D568A7 /* VaultCatalog.swift */,
 				8E731E0677D99EF801D59631 /* VaultRepository.swift */,
@@ -588,6 +595,7 @@
 			buildConfigurationList = 260D070FD26CAD18C92983AA /* Build configuration list for PBXNativeTarget "ReelMindWidget" */;
 			buildPhases = (
 				FDB9E7F8566C0F167A433DA0 /* Sources */,
+				FA414BFA87B98248BCA03AD0 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -690,6 +698,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		FA414BFA87B98248BCA03AD0 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BBF565847140BFDE7F2B6560 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -725,6 +741,7 @@
 				DD371D194ECA9386F7EB7D09 /* ShareViewController.swift in Sources */,
 				146FDEF16EA8C25F6B35A95C /* SubscriptionAdapter.swift in Sources */,
 				88E7BD0190F668D78EE1C358 /* SubscriptionService.swift in Sources */,
+				C70E940722FAC07042FE2FD5 /* SupportContact.swift in Sources */,
 				31A04A8F3AEDE28756A81C67 /* ToolCatalogStore.swift in Sources */,
 				FBF32D10028F98532033599C /* VaultCatalog.swift in Sources */,
 				75F74D0B4F825BF85BE84948 /* VaultCitation.swift in Sources */,
@@ -803,6 +820,7 @@
 				877098B2E91C110B24CBFA87 /* StepsSectionView.swift in Sources */,
 				435FA2A323C60D8602C10E55 /* SubscriptionAdapter.swift in Sources */,
 				5AABDC3BF59C1392C7288798 /* SubscriptionService.swift in Sources */,
+				9A8EFA917D5DC91FCE6C18CE /* SupportContact.swift in Sources */,
 				57C6D33A403D939AD69BD4FC /* ToolCatalogStore.swift in Sources */,
 				937B7A0A24C8C7297D005214 /* ToolFilterBar.swift in Sources */,
 				0751307C8065A5E5E38F207B /* VaultCatalog.swift in Sources */,

@@ -20,6 +20,9 @@ public final class ReelListViewModel {
     public var statusAlertMessage: String? = nil
     public var isShowingNewOrgSheet: Bool = false
     public private(set) var availableTools: [String] = []
+    /// Bumped on every moderation action (hide/report/block) so observation-driven
+    /// views recompute `filteredReels` even when `HiddenContentStore` changes.
+    public private(set) var moderationRevision: Int = 0
     private var personalReelsCache: [Reel] = []
     private var orgReelsCache: [String: [Reel]] = [:]
 
@@ -43,7 +46,10 @@ public final class ReelListViewModel {
     }
 
     public var filteredReels: [Reel] {
+        // Observe moderation changes so SwiftUI recomputes when the store mutates.
+        _ = moderationRevision
         let trimmedQuery = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+        let hiddenStore = HiddenContentStore.shared
         return reels.filter { reel in
             if let folderId = selectedFolderId, reel.folderId != folderId {
                 return false
@@ -52,7 +58,11 @@ public final class ReelListViewModel {
                 return false
             }
             // Filter out hidden reels when an organization is selected (App Store Guideline 1.2)
-            if selectedOrganization != nil && HiddenContentStore.shared.isHidden(id: reel.id) {
+            if selectedOrganization != nil && hiddenStore.isHidden(id: reel.id) {
+                return false
+            }
+            // Filter out all content from blocked authors (App Store Guideline 1.2)
+            if let author = reel.author, hiddenStore.isAuthorBlocked(author) {
                 return false
             }
             if !trimmedQuery.isEmpty {
@@ -206,8 +216,24 @@ public final class ReelListViewModel {
     public func hideAndReportReel(_ reel: Reel) async {
         HiddenContentStore.shared.hideReel(id: reel.id)
         reels.removeAll { $0.id == reel.id }
+        moderationRevision += 1
         statusAlertMessage = "Reel ocultado y reportado."
         // Non-blocking: the UI continues; the reel is removed from the current view.
+    }
+
+    /// Blocks an author (App Store Guideline 1.2) and removes their content from the
+    /// current list immediately so the UI updates without reloading.
+    public func blockAuthor(_ author: String) {
+        let clean = author.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty else { return }
+        HiddenContentStore.shared.blockAuthor(clean)
+        reels.removeAll { reel in
+            guard let reelAuthor = reel.author else { return false }
+            return reelAuthor.trimmingCharacters(in: .whitespacesAndNewlines)
+                .caseInsensitiveCompare(clean) == .orderedSame
+        }
+        moderationRevision += 1
+        statusAlertMessage = "Autor @\(clean) bloqueado. Su contenido ya no se mostrará."
     }
 
     public func toggleFavorite(for reel: Reel) async {

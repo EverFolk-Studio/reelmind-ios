@@ -2,11 +2,21 @@ import SwiftUI
 
 public struct ReelDetailView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
     @State public var viewModel: ReelDetailViewModel
     @State private var showingToolsPicker = false
+    @State private var showingReportDialog = false
+    @State private var showingBlockDialog = false
 
     public init(reel: Reel) {
         self._viewModel = State(initialValue: ReelDetailViewModel(reel: reel))
+    }
+
+    private var blockDialogTitle: String {
+        if let author = viewModel.reel.author, !author.isEmpty {
+            return "¿Bloquear a @\(author)?"
+        }
+        return "¿Bloquear este autor?"
     }
 
     private var safeWebURL: URL? {
@@ -225,6 +235,58 @@ public struct ReelDetailView: View {
         .background(Color(.systemGroupedBackground).ignoresSafeArea())
         .navigationTitle("Reel Breakdown")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    Section("Moderación") {
+                        Button(role: .destructive) {
+                            showingReportDialog = true
+                        } label: {
+                            Label("Reportar contenido", systemImage: "flag")
+                        }
+                        if let author = viewModel.reel.author,
+                           !author.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                            Button(role: .destructive) {
+                                showingBlockDialog = true
+                            } label: {
+                                Label("Bloquear autor @\(author)", systemImage: "person.crop.circle.badge.xmark")
+                            }
+                        }
+                    }
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                }
+                .accessibilityLabel("Más opciones")
+            }
+        }
+        .confirmationDialog("¿Reportar este contenido?", isPresented: $showingReportDialog, titleVisibility: .visible) {
+            Button("Reportar y ocultar", role: .destructive) {
+                let reel = viewModel.reel
+                HiddenContentStore.shared.hideReel(id: reel.id)
+                if let mailURL = SupportContact.reportContentURL(for: reel) {
+                    openURL(mailURL)
+                }
+                dismiss()
+            }
+            Button("Cancelar", role: .cancel) {}
+        } message: {
+            Text("El contenido se ocultará de tu bóveda. También puedes enviarnos un correo con los detalles para que lo revisemos.")
+        }
+        .confirmationDialog(
+            blockDialogTitle,
+            isPresented: $showingBlockDialog,
+            titleVisibility: .visible
+        ) {
+            Button("Bloquear autor", role: .destructive) {
+                if let author = viewModel.reel.author {
+                    HiddenContentStore.shared.blockAuthor(author)
+                }
+                dismiss()
+            }
+            Button("Cancelar", role: .cancel) {}
+        } message: {
+            Text("No volverás a ver contenido de este autor en ninguna de tus bóvedas.")
+        }
         .sensoryFeedback(.success, trigger: viewModel.showCopiedAlert)
         .sensoryFeedback(.selection, trigger: viewModel.reel.status)
         .alert("Copied to Clipboard", isPresented: $viewModel.showCopiedAlert) {

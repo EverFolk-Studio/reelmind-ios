@@ -1,11 +1,16 @@
 import Foundation
 
+/// Persists moderation decisions (hidden reels and blocked authors) locally in the
+/// shared App Group `UserDefaults`, so the app and its extensions agree on what to hide.
+/// Supports App Store Guideline 1.2 (UGC reporting and blocking).
 @MainActor
 public final class HiddenContentStore: Sendable {
     public static let shared = HiddenContentStore()
 
     private let userDefaults: UserDefaults
     private let appGroupIdentifier = "group.es.everfolkstudio.ReelMind"
+    private let hiddenReelsKey = "reelmind_hidden_reel_ids"
+    private let blockedAuthorsKey = "reelmind_blocked_authors"
 
     private init() {
         self.userDefaults = UserDefaults(suiteName: appGroupIdentifier) ?? .standard
@@ -15,19 +20,38 @@ public final class HiddenContentStore: Sendable {
 
     private var storedHiddenReelIDs: Set<String> {
         get {
-            guard let data = userDefaults.data(forKey: "reelmind_hidden_reel_ids"),
+            guard let data = userDefaults.data(forKey: hiddenReelsKey),
                   let decoded = try? JSONDecoder().decode(Set<String>.self, from: data)
             else { return [] }
             return decoded
         }
         set {
             let encoded = try? JSONEncoder().encode(newValue)
-            userDefaults.set(encoded, forKey: "reelmind_hidden_reel_ids")
+            userDefaults.set(encoded, forKey: hiddenReelsKey)
             userDefaults.synchronize()
         }
     }
 
-    // MARK: - Public API
+    private var storedBlockedAuthors: Set<String> {
+        get {
+            guard let data = userDefaults.data(forKey: blockedAuthorsKey),
+                  let decoded = try? JSONDecoder().decode(Set<String>.self, from: data)
+            else { return [] }
+            return decoded
+        }
+        set {
+            let encoded = try? JSONEncoder().encode(newValue)
+            userDefaults.set(encoded, forKey: blockedAuthorsKey)
+            userDefaults.synchronize()
+        }
+    }
+
+    /// Normalizes author handles for case- and whitespace-insensitive comparisons.
+    private func normalizedAuthor(_ author: String) -> String {
+        author.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    }
+
+    // MARK: - Hidden Reels
 
     /// Returns the set of hidden reel IDs.
     public func hiddenReelIDs() -> Set<String> {
@@ -49,5 +73,45 @@ public final class HiddenContentStore: Sendable {
     /// Check if a given reel ID is currently hidden.
     public func isHidden(id: String) -> Bool {
         storedHiddenReelIDs.contains(id)
+    }
+
+    // MARK: - Blocked Authors (UGC Guideline 1.2)
+
+    /// Returns the normalized set of blocked author handles.
+    public var blockedAuthors: Set<String> {
+        storedBlockedAuthors
+    }
+
+    /// Block an author by handle/name. Empty values are ignored.
+    public func blockAuthor(_ author: String) {
+        let key = normalizedAuthor(author)
+        guard !key.isEmpty else { return }
+        var current = storedBlockedAuthors
+        current.insert(key)
+        self.storedBlockedAuthors = current
+    }
+
+    /// Remove an author from the block list.
+    public func unblockAuthor(_ author: String) {
+        let key = normalizedAuthor(author)
+        guard !key.isEmpty else { return }
+        var current = storedBlockedAuthors
+        current.remove(key)
+        self.storedBlockedAuthors = current
+    }
+
+    /// Check whether an author is currently blocked (case-insensitive).
+    public func isAuthorBlocked(_ author: String) -> Bool {
+        let key = normalizedAuthor(author)
+        guard !key.isEmpty else { return false }
+        return storedBlockedAuthors.contains(key)
+    }
+
+    // MARK: - Reset
+
+    /// Clears all moderation state: hidden reels and blocked authors.
+    public func clearAll() {
+        storedHiddenReelIDs = []
+        storedBlockedAuthors = []
     }
 }

@@ -1,23 +1,39 @@
 # Third-Party Licenses
 
-## ReelMind iOS - Zero Third-Party Swift/SPM Runtime Dependencies
+_Last reviewed: 2026-12-27_
 
-ReelMind iOS uses **zero third-party Swift or Swift Package Manager runtime dependencies**. The entire application is built using 100% native Apple SDK frameworks:
+## ReelMind iOS — Zero Third-Party Swift / SPM Runtime Dependencies
 
-- **SwiftUI** - User interface framework
-- **Foundation** - Core data and utility functions
-- **Observation** - Property observation and state management
-- **LocalAuthentication** - Biometric authentication
-- **Security** - Cryptographic operations and keychain access
-- **PhotosUI** - Photo library access and picker UI
-- **TipKit** - In-app feature discovery and tips
-- **UniformTypeIdentifiers** - File type identification and handling
+ReelMind iOS ships with **zero external Swift Package Manager (SPM) or third-party runtime dependencies**. The app is built exclusively with native Apple SDK frameworks, including:
+
+- **SwiftUI** — declarative user interface
+- **Foundation** — core data, file system and formatting utilities
+- **Observation** — property observation and state management
+- **LocalAuthentication** — Face ID / Touch ID app lock
+- **Security** — Keychain access and cryptographic primitives
+- **PhotosUI** — photo library picker
+- **TipKit** — in-app feature discovery
+- **UniformTypeIdentifiers** — file type identification
+- **WidgetKit** — Home Screen and Lock Screen widgets
+- **AuthenticationServices** — Sign in with Apple / web authentication
+- **StoreKit 2** — in-app subscriptions and purchase verification
+
+No third-party license obligations (attribution, copyleft, notice files, etc.) apply to the application binary beyond Apple's SDK and Xcode terms.
 
 ## Asset & Icon Origin
 
-- **App Icons and UI Assets**: Original assets created by **EverFolk Studio** / `[COMPANY_NAME]`. All UI assets are proprietary to the project.
-- **SF Symbols**: System symbols included with Xcode and the Apple SDK, subject to Apple's Xcode/SDK terms and conditions.
+- **App icon and UI assets**: Original artwork created for **`[COMPANY_NAME]`**. All UI assets are proprietary to the project owner.
+- **SF Symbols**: System symbols bundled with Xcode and the Apple SDKs, used under Apple's Xcode / SDK license terms. SF Symbols are not redistributed as standalone assets.
+
+## Project License
+
+The ReelMind source code in this repository is distributed under the **MIT License**. See [`LICENSE`](./LICENSE) for the full text.
+
+## Support & Legal Contact
+
+- Support / moderation contact: `[SUPPORT_EMAIL]` (configured per environment via `Local.xcconfig`; see `Local.xcconfig.example`).
+- Legal entity: `[COMPANY_NAME]`.
 
 ## Legal Notice
 
-⚠️ **Legal/licensing notices require final human review before App Store submission.** This document is provided as a reference. Please consult with legal counsel to ensure full compliance with Apple's guidelines and third-party terms before submitting to the App Store.
+⚠️ **Legal and licensing notices require final human review before App Store submission.** This document is a technical reference prepared for that review and is not legal advice. Consult legal counsel to confirm compliance with Apple's App Store Review Guidelines and all applicable third-party terms before release.
