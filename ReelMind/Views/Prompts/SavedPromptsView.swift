@@ -115,6 +115,11 @@ public struct SavedPromptsView: View {
                             .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
                             .listRowSeparator(.hidden)
                             .listRowBackground(Color.clear)
+                            .onAppear {
+                                Task {
+                                    await viewModel.loadMorePromptsIfNeeded(currentItem: prompt)
+                                }
+                            }
                             .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                                 Button(role: .destructive) {
                                     Task { await viewModel.deletePrompt(id: prompt.id) }

@@ -548,35 +548,35 @@ public actor LocalVaultService {
 
     // MARK: - Remote Merge Methods (for CloudKit sync)
 
-    /// Fusiona un arreglo de `Reel` remotos, evitando duplicados por `id`.
+    /// Fusiona un arreglo de `Reel` remotos, evitando duplicados por `id` en O(n + m).
     public func mergeRemoteReels(_ reels: [Reel]) {
         var existing = loadReels()
-        for reel in reels {
-            if !existing.contains(where: { $0.id == reel.id }) {
-                existing.append(reel)
-            }
+        var existingIds = Set(existing.map(\.id))
+        existingIds.reserveCapacity(existingIds.count + reels.count)
+        for reel in reels where existingIds.insert(reel.id).inserted {
+            existing.append(reel)
         }
         saveReels(existing)
     }
 
-    /// Fusiona un arreglo de `Folder` remotos, evitando duplicados por `id`.
+    /// Fusiona un arreglo de `Folder` remotos, evitando duplicados por `id` en O(n + m).
     public func mergeRemoteFolders(_ folders: [Folder]) {
         var existing = loadFolders()
-        for folder in folders {
-            if !existing.contains(where: { $0.id == folder.id }) {
-                existing.append(folder)
-            }
+        var existingIds = Set(existing.map(\.id))
+        existingIds.reserveCapacity(existingIds.count + folders.count)
+        for folder in folders where existingIds.insert(folder.id).inserted {
+            existing.append(folder)
         }
         saveFolders(existing)
     }
 
-    /// Fusiona un arreglo de `SavedPrompt` remotos, evitando duplicados por `id`.
+    /// Fusiona un arreglo de `SavedPrompt` remotos, evitando duplicados por `id` en O(n + m).
     public func mergeRemotePrompts(_ prompts: [SavedPrompt]) {
         var existing = loadPrompts()
-        for prompt in prompts {
-            if !existing.contains(where: { $0.id == prompt.id }) {
-                existing.append(prompt)
-            }
+        var existingIds = Set(existing.map(\.id))
+        existingIds.reserveCapacity(existingIds.count + prompts.count)
+        for prompt in prompts where existingIds.insert(prompt.id).inserted {
+            existing.append(prompt)
         }
         savePrompts(existing)
     }

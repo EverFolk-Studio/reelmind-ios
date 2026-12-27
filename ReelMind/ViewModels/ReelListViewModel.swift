@@ -4,32 +4,79 @@ import Observation
 @Observable
 @MainActor
 public final class ReelListViewModel {
+    public static let defaultPageSize = 50
+
     public var reels: [Reel] = [] {
         didSet {
             recalculateAvailableTools()
+            invalidateFilteredReelsCache()
         }
     }
-    public var folders: [Folder] = []
+    public var folders: [Folder] = [] {
+        didSet {
+            folderNamesById = Dictionary(
+                folders.map { ($0.id, $0.name) },
+                uniquingKeysWith: { _, latest in latest }
+            )
+        }
+    }
     public var organizations: [Organization] = []
-    public var selectedOrganization: Organization? = nil
-    public var selectedFolderId: String? = nil
-    public var selectedTool: String? = nil
-    public var searchQuery: String = ""
+    public var selectedOrganization: Organization? = nil {
+        didSet { invalidateFilteredReelsCache() }
+    }
+    public var selectedFolderId: String? = nil {
+        didSet { invalidateFilteredReelsCache() }
+    }
+    public var selectedTool: String? = nil {
+        didSet { invalidateFilteredReelsCache() }
+    }
+    public var searchQuery: String = "" {
+        didSet { invalidateFilteredReelsCache() }
+    }
     public var isLoading: Bool = false
     public var errorMessage: String? = nil
     public var statusAlertMessage: String? = nil
     public var isShowingNewOrgSheet: Bool = false
     public private(set) var availableTools: [String] = []
+    public private(set) var hasMoreReels: Bool = false
+    public private(set) var isLoadingMoreReels: Bool = false
     /// Bumped on every moderation action (hide/report/block) so observation-driven
     /// views recompute `filteredReels` even when `HiddenContentStore` changes.
-    public private(set) var moderationRevision: Int = 0
+    public private(set) var moderationRevision: Int = 0 {
+        didSet { invalidateFilteredReelsCache() }
+    }
     private var personalReelsCache: [Reel] = []
+    private var personalReelURLIndex = VaultCatalog.ReelURLIndex()
     private var orgReelsCache: [String: [Reel]] = [:]
+    private var orgReelURLIndices: [String: VaultCatalog.ReelURLIndex] = [:]
+
+    @ObservationIgnored private var folderNamesById: [String: String] = [:]
+    @ObservationIgnored private var cachedFilteredReels: [Reel]?
+    @ObservationIgnored private var cachedFilteredReelsHiddenRevision: Int = -1
+    @ObservationIgnored private var nextReelOffset: Int = 0
+    @ObservationIgnored private var dataGeneration: Int = 0
 
     private let repository: VaultRepository
+    private let pageSize: Int
 
-    public init(repository: VaultRepository = .shared) {
+    public init(repository: VaultRepository = .shared, pageSize: Int = defaultPageSize) {
         self.repository = repository
+        self.pageSize = max(1, pageSize)
+    }
+
+    private func invalidateFilteredReelsCache() {
+        cachedFilteredReels = nil
+        cachedFilteredReelsHiddenRevision = -1
+    }
+
+    /// Forces `filteredReels` to recompute after an external moderation change.
+    public func refreshModerationState() {
+        moderationRevision &+= 1
+    }
+
+    public func folderName(forId id: String?) -> String? {
+        guard let id else { return nil }
+        return folderNamesById[id]
     }
 
     private func recalculateAvailableTools() {
@@ -48,9 +95,15 @@ public final class ReelListViewModel {
     public var filteredReels: [Reel] {
         // Observe moderation changes so SwiftUI recomputes when the store mutates.
         _ = moderationRevision
-        let trimmedQuery = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
         let hiddenStore = HiddenContentStore.shared
-        return reels.filter { reel in
+        let hiddenRevision = hiddenStore.revision
+        if let cached = cachedFilteredReels, cachedFilteredReelsHiddenRevision == hiddenRevision {
+            return cached
+        }
+        let trimmedQuery = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+        let hiddenIDs = hiddenStore.hiddenReelIDs()
+        let blockedAuthors = hiddenStore.blockedAuthors
+        let result = reels.filter { reel in
             if let folderId = selectedFolderId, reel.folderId != folderId {
                 return false
             }
@@ -58,12 +111,15 @@ public final class ReelListViewModel {
                 return false
             }
             // Filter out hidden reels when an organization is selected (App Store Guideline 1.2)
-            if selectedOrganization != nil && hiddenStore.isHidden(id: reel.id) {
+            if selectedOrganization != nil && hiddenIDs.contains(reel.id) {
                 return false
             }
             // Filter out all content from blocked authors (App Store Guideline 1.2)
-            if let author = reel.author, hiddenStore.isAuthorBlocked(author) {
-                return false
+            if let author = reel.author {
+                let normalizedAuthor = author.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                if !normalizedAuthor.isEmpty, blockedAuthors.contains(normalizedAuthor) {
+                    return false
+                }
             }
             if !trimmedQuery.isEmpty {
                 return reel.title.localizedCaseInsensitiveContains(trimmedQuery)
@@ -73,20 +129,35 @@ public final class ReelListViewModel {
             }
             return true
         }
+        cachedFilteredReels = result
+        cachedFilteredReelsHiddenRevision = hiddenRevision
+        return result
     }
 
     public func loadData() async {
         isLoading = true
         errorMessage = nil
+        hasMoreReels = false
+        isLoadingMoreReels = false
+        dataGeneration &+= 1
         do {
             let orgId = selectedOrganization?.id
-            async let fetchedReels = repository.fetchReels(folderId: selectedFolderId, orgId: orgId)
+            let pageSize = self.pageSize
+            async let fetchedReels = repository.fetchReels(
+                folderId: selectedFolderId,
+                orgId: orgId,
+                limit: pageSize,
+                offset: 0
+            )
             async let fetchedFolders = repository.fetchFolders(orgId: orgId)
             async let fetchedOrgs = repository.fetchOrganizations()
-            
-            self.reels = try await fetchedReels
+
+            let reelsPage = try await fetchedReels
+            self.reels = reelsPage
             self.folders = try await fetchedFolders
             self.organizations = (try? await fetchedOrgs) ?? []
+            self.nextReelOffset = reelsPage.count
+            self.hasMoreReels = reelsPage.count >= pageSize
             await refreshReelTransferCaches()
         } catch {
             self.errorMessage = error.localizedDescription
@@ -94,47 +165,90 @@ public final class ReelListViewModel {
         isLoading = false
     }
 
+    /// Loads the next page when the user scrolls near the end of the visible list.
+    public func loadMoreReelsIfNeeded(currentItem reel: Reel) async {
+        guard hasMoreReels, !isLoading, !isLoadingMoreReels else { return }
+        let visible = filteredReels
+        guard let index = visible.firstIndex(where: { $0.id == reel.id }) else { return }
+        let prefetchThreshold = 5
+        guard index >= max(visible.count - prefetchThreshold, 0) else { return }
+
+        isLoadingMoreReels = true
+        defer { isLoadingMoreReels = false }
+
+        let generation = dataGeneration
+        let folderId = selectedFolderId
+        let orgId = selectedOrganization?.id
+        let offset = nextReelOffset
+        let pageSize = self.pageSize
+        do {
+            let page = try await repository.fetchReels(
+                folderId: folderId,
+                orgId: orgId,
+                limit: pageSize,
+                offset: offset
+            )
+            // Ignore stale responses if the scope or data generation changed while awaiting.
+            guard generation == dataGeneration,
+                  folderId == selectedFolderId,
+                  orgId == selectedOrganization?.id else { return }
+            nextReelOffset = offset + page.count
+            if !page.isEmpty {
+                let existingIds = Set(reels.map(\.id))
+                let newItems = page.filter { !existingIds.contains($0.id) }
+                if !newItems.isEmpty {
+                    reels.append(contentsOf: newItems)
+                }
+            }
+            hasMoreReels = page.count >= pageSize
+        } catch {
+            self.errorMessage = error.localizedDescription
+        }
+    }
+
     private func refreshReelTransferCaches() async {
         if selectedOrganization != nil {
-            personalReelsCache = (try? await repository.fetchReels(orgId: nil)) ?? []
+            let personalReels = (try? await repository.fetchReels(orgId: nil)) ?? []
+            personalReelsCache = personalReels
+            personalReelURLIndex = VaultCatalog.ReelURLIndex(reels: personalReels)
         } else {
             personalReelsCache = self.reels
+            personalReelURLIndex = VaultCatalog.ReelURLIndex(reels: self.reels)
             var cache: [String: [Reel]] = [:]
             if !organizations.isEmpty {
-                // Concurrent fetch using withTaskGroup. Each organization's fetchReels
-                // runs in parallel, eliminating sequential N+1 latency. Results are collected
-                // via the task group's implicit completion - the first task to finish
-                // writes to the cache, and all tasks complete before proceeding.
-                await withTaskGroup(of: (String, [Reel]).self) { group in
+                // Fetch every organization's reels concurrently and consume the collected
+                // results directly instead of re-fetching them sequentially afterwards.
+                let organizations = self.organizations
+                let repository = self.repository
+                let fetched: [(String, [Reel])] = await withTaskGroup(of: (String, [Reel]).self) { group in
                     for org in organizations {
                         group.addTask {
-                            let reels = try? await self.repository.fetchReels(orgId: org.id)
-                            return (org.id, reels ?? [])
+                            let reels = (try? await repository.fetchReels(orgId: org.id)) ?? []
+                            return (org.id, reels)
                         }
                     }
-                }
-                // After the task group completes, re-fetch organization reels sequentially
-                // as a fallback. The concurrent fetch above ensures all requests are launched
-                // at once, but we re-fetch to populate the cache reliably.
-                for org in organizations {
-                    let reels = (try? await repository.fetchReels(orgId: org.id)) ?? []
-                    if !reels.isEmpty {
-                        cache[org.id] = reels
+                    var collected: [(String, [Reel])] = []
+                    collected.reserveCapacity(organizations.count)
+                    for await result in group {
+                        collected.append(result)
                     }
+                    return collected
+                }
+                for (orgId, reels) in fetched where !reels.isEmpty {
+                    cache[orgId] = reels
                 }
             }
             orgReelsCache = cache
+            orgReelURLIndices = cache.mapValues { VaultCatalog.ReelURLIndex(reels: $0) }
         }
     }
 
     public func isReel(_ reel: Reel, alreadyInOrganization orgId: String?) -> Bool {
-        let targetList: [Reel]
         if let orgId {
-            targetList = orgReelsCache[orgId] ?? []
+            return orgReelURLIndices[orgId]?.contains(reel) ?? false
         } else {
-            targetList = personalReelsCache
+            return personalReelURLIndex.contains(reel)
         }
-        return VaultCatalog.hasCounterpart(reel: reel, in: targetList)
     }
 
     public func switchOrganization(to org: Organization?) async {
@@ -290,8 +404,10 @@ public final class ReelListViewModel {
                 var list = orgReelsCache[orgId] ?? []
                 list.insert(copied, at: 0)
                 orgReelsCache[orgId] = list
+                orgReelURLIndices[orgId, default: VaultCatalog.ReelURLIndex()].insert(copied)
             } else {
                 personalReelsCache.insert(copied, at: 0)
+                personalReelURLIndex.insert(copied)
             }
             let destName = targetOrg?.name ?? "Bóveda Personal"
             self.statusAlertMessage = "Reel copiado a \(destName)."

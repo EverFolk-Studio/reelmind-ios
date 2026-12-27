@@ -120,7 +120,7 @@ public struct DashboardView: View {
                     List {
                         ForEach(viewModel.filteredReels) { reel in
                             NavigationLink(value: reel) {
-                                let resolvedFolderName = reel.folderName ?? viewModel.folders.first(where: { $0.id == reel.folderId })?.name
+                                let resolvedFolderName = reel.folderName ?? viewModel.folderName(forId: reel.folderId)
                                 ReelCardView(reel: reel, folderName: resolvedFolderName) {
                                     Task {
                                         await viewModel.toggleFavorite(for: reel)
@@ -130,6 +130,11 @@ public struct DashboardView: View {
                             .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
                             .listRowSeparator(.hidden)
                             .listRowBackground(Color.clear)
+                            .onAppear {
+                                Task {
+                                    await viewModel.loadMoreReelsIfNeeded(currentItem: reel)
+                                }
+                            }
                             .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                                 Button(role: .destructive) {
                                     Task {
@@ -406,6 +411,9 @@ public struct DashboardView: View {
                 Task {
                     await viewModel.loadData()
                 }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: HiddenContentStore.didChangeNotification)) { _ in
+                viewModel.refreshModerationState()
             }
             .task {
                 await viewModel.loadData()

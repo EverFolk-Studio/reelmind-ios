@@ -1133,6 +1133,232 @@ struct ReelMindTests {
         #expect(await tracker.recordFailure() == 0)
         #expect(await tracker.remainingCooldown() == 0)
     }
+
+    // MARK: - Phase 2 Block 1: Pagination, Indexing & Transfer Cache Concurrency
+
+    @Test("VaultCatalog O(1) indexes match counterpart checks")
+    func vaultCatalogIndexesMatchCounterpartChecks() {
+        let existingPrompt = SavedPrompt(
+            id: "p1",
+            title: "Arquitecto",
+            content: "Actúa como arquitecto SwiftUI",
+            englishContent: "Act as a SwiftUI architect"
+        )
+        let promptIndex = VaultCatalog.PromptKeyIndex(prompts: [existingPrompt])
+        let candidates = [
+            SavedPrompt(id: "p2", title: "Otro", content: "actúa como ARQUITECTO swiftui"),
+            SavedPrompt(id: "p3", title: "Otro", content: "distinto", englishContent: "act as a swiftui ARCHITECT"),
+            SavedPrompt(id: "p4", title: " ARQUITECTO ", content: "distinto"),
+            SavedPrompt(id: "p5", title: "distinto", content: "nuevo")
+        ]
+        for candidate in candidates {
+            #expect(promptIndex.contains(candidate) == VaultCatalog.hasCounterpart(prompt: candidate, in: [existingPrompt]))
+        }
+
+        let reel = Reel(
+            id: "r1",
+            url: "https://www.instagram.com/reel/ABC123/?igsh=tracking",
+            platform: "Instagram",
+            title: "Reel",
+            summary: ""
+        )
+        let reelIndex = VaultCatalog.ReelURLIndex(reels: [reel])
+        let same = Reel(id: "r2", url: "https://instagram.com/reel/ABC123", platform: "Instagram", title: "Reel", summary: "")
+        let other = Reel(id: "r3", url: "https://instagram.com/reel/OTHER", platform: "Instagram", title: "Reel", summary: "")
+        #expect(reelIndex.contains(same) == VaultCatalog.hasCounterpart(reel: same, in: [reel]))
+        #expect(reelIndex.contains(other) == VaultCatalog.hasCounterpart(reel: other, in: [reel]))
+    }
+
+    @Test("LocalVaultAdapter paginates sorted reels and prompts with defensive bounds")
+    @MainActor
+    func localVaultAdapterPaginatesSortedResults() async throws {
+        let service = LocalVaultService.shared
+        let reelsSnapshot = await service.loadReels()
+        let promptsSnapshot = await service.loadPrompts()
+
+        let orgId = "pagination-org-\(UUID().uuidString.prefix(6))"
+        let reels = (1...5).map { idx in
+            Reel(
+                id: "\(orgId)-reel-\(idx)",
+                url: "https://instagram.com/reel/\(orgId)\(idx)",
+                platform: "Instagram",
+                title: "Reel \(idx)",
+                summary: "Summary \(idx)",
+                orgId: orgId,
+                createdAt: "2026-01-0\(idx)T00:00:00Z",
+                updatedAt: "2026-01-0\(idx)T00:00:00Z"
+            )
+        }
+        let prompts = (1...4).map { idx in
+            SavedPrompt(
+                id: "\(orgId)-prompt-\(idx)",
+                title: "Prompt \(idx)",
+                content: "Content \(idx)",
+                orgId: orgId,
+                createdAt: "2026-02-0\(idx)T00:00:00Z",
+                updatedAt: "2026-02-0\(idx)T00:00:00Z"
+            )
+        }
+        await service.saveReels(reels)
+        await service.savePrompts(prompts)
+
+        let adapter = LocalVaultAdapter()
+        let reelPage1 = try await adapter.fetchReels(orgId: orgId, folderId: nil, limit: 2, offset: 0)
+        let reelPage2 = try await adapter.fetchReels(orgId: orgId, folderId: nil, limit: 2, offset: 2)
+        let reelPage3 = try await adapter.fetchReels(orgId: orgId, folderId: nil, limit: 2, offset: 4)
+        let reelBeyond = try await adapter.fetchReels(orgId: orgId, folderId: nil, limit: 2, offset: 99)
+        let reelZeroLimit = try await adapter.fetchReels(orgId: orgId, folderId: nil, limit: 0, offset: 0)
+        let reelOffsetOnly = try await adapter.fetchReels(orgId: orgId, folderId: nil, limit: nil, offset: 3)
+        let reelUnpaged = try await adapter.fetchReels(orgId: orgId, folderId: nil, limit: nil, offset: nil)
+        let promptPage = try await adapter.fetchSavedPrompts(orgId: orgId, limit: 2, offset: 1)
+        let promptUnpaged = try await adapter.fetchSavedPrompts(orgId: orgId, limit: nil, offset: nil)
+
+        await service.saveReels(reelsSnapshot)
+        await service.savePrompts(promptsSnapshot)
+
+        #expect(reelPage1.map(\.id) == ["\(orgId)-reel-5", "\(orgId)-reel-4"])
+        #expect(reelPage2.map(\.id) == ["\(orgId)-reel-3", "\(orgId)-reel-2"])
+        #expect(reelPage3.map(\.id) == ["\(orgId)-reel-1"])
+        #expect(reelBeyond.isEmpty)
+        #expect(reelZeroLimit.isEmpty)
+        #expect(reelOffsetOnly.map(\.id) == ["\(orgId)-reel-2", "\(orgId)-reel-1"])
+        #expect(reelUnpaged.count == 5)
+        #expect(promptPage.map(\.id) == ["\(orgId)-prompt-3", "\(orgId)-prompt-2"])
+        #expect(promptUnpaged.count == 4)
+    }
+
+    @Test("LocalVaultService mergeRemoteReels, folders, and prompts deduplicate by id")
+    @MainActor
+    func localVaultServiceMergeRemoteDeduplicatesById() async {
+        let service = LocalVaultService.shared
+        let reelsSnapshot = await service.loadReels()
+        let foldersSnapshot = await service.loadFolders()
+        let promptsSnapshot = await service.loadPrompts()
+
+        func reel(_ id: String) -> Reel {
+            Reel(id: id, url: "https://instagram.com/reel/\(id)", platform: "Instagram", title: id, summary: "")
+        }
+        let reelA = reel("merge-a")
+        let reelB = reel("merge-b")
+        let reelC = reel("merge-c")
+        let folderA = Folder(id: "merge-folder-a", name: "A")
+        let folderB = Folder(id: "merge-folder-b", name: "B")
+        let promptA = SavedPrompt(id: "merge-prompt-a", title: "A", content: "A")
+        let promptB = SavedPrompt(id: "merge-prompt-b", title: "B", content: "B")
+
+        await service.saveReels([])
+        await service.saveFolders([])
+        await service.savePrompts([])
+        await service.mergeRemoteReels([reelA, reelB, reelA])
+        await service.mergeRemoteReels([reelB, reelC])
+        await service.mergeRemoteFolders([folderA, folderA, folderB])
+        await service.mergeRemoteFolders([folderB])
+        await service.mergeRemotePrompts([promptA, promptA])
+        await service.mergeRemotePrompts([promptA, promptB])
+
+        let mergedReels = await service.loadReels()
+        let mergedFolders = await service.loadFolders()
+        let mergedPrompts = await service.loadPrompts()
+
+        await service.saveReels(reelsSnapshot)
+        await service.saveFolders(foldersSnapshot)
+        await service.savePrompts(promptsSnapshot)
+
+        #expect(mergedReels.map(\.id) == [reelA.id, reelB.id, reelC.id])
+        #expect(mergedFolders.map(\.id) == [folderA.id, folderB.id])
+        #expect(mergedPrompts.map(\.id) == [promptA.id, promptB.id])
+    }
+
+    @Test("ReelListViewModel loads pages incrementally and toggles hasMoreReels")
+    @MainActor
+    func reelListViewModelPaginatesIncrementally() async {
+        let reels = (1...5).map { idx in
+            Reel(
+                id: "page-reel-\(idx)",
+                url: "https://instagram.com/reel/page\(idx)",
+                platform: "Instagram",
+                title: "Reel \(idx)",
+                summary: "Summary"
+            )
+        }
+        let store = MockVaultStore(label: "local", recorder: VaultCallRecorder(), reels: reels, prompts: [])
+        let repository = VaultRepository(localAdapter: store, remoteAdapter: store, modeProvider: { false })
+        let vm = ReelListViewModel(repository: repository, pageSize: 2)
+
+        await vm.loadData()
+        #expect(vm.reels.map(\.id) == ["page-reel-1", "page-reel-2"])
+        #expect(vm.hasMoreReels == true)
+
+        await vm.loadMoreReelsIfNeeded(currentItem: vm.reels[1])
+        #expect(vm.reels.map(\.id) == ["page-reel-1", "page-reel-2", "page-reel-3", "page-reel-4"])
+        #expect(vm.hasMoreReels == true)
+
+        await vm.loadMoreReelsIfNeeded(currentItem: vm.reels[3])
+        #expect(vm.reels.map(\.id) == ["page-reel-1", "page-reel-2", "page-reel-3", "page-reel-4", "page-reel-5"])
+        #expect(vm.hasMoreReels == false)
+
+        // Filters keep working over the appended pages.
+        vm.searchQuery = "Reel 5"
+        #expect(vm.filteredReels.map(\.id) == ["page-reel-5"])
+    }
+
+    @Test("SavedPromptsViewModel loads pages incrementally and toggles hasMorePrompts")
+    @MainActor
+    func savedPromptsViewModelPaginatesIncrementally() async {
+        let prompts = (1...5).map { idx in
+            SavedPrompt(
+                id: "page-prompt-\(idx)",
+                title: "Prompt \(idx)",
+                content: "Content \(idx)",
+                category: "General",
+                createdAt: "2026-03-0\(idx)T00:00:00Z",
+                updatedAt: "2026-03-0\(idx)T00:00:00Z"
+            )
+        }
+        let store = MockVaultStore(label: "local", recorder: VaultCallRecorder(), reels: [], prompts: prompts)
+        let repository = VaultRepository(localAdapter: store, remoteAdapter: store, modeProvider: { false })
+        let vm = SavedPromptsViewModel(repository: repository, pageSize: 2)
+
+        await vm.loadPrompts()
+        #expect(vm.prompts.map(\.id) == ["page-prompt-1", "page-prompt-2"])
+        #expect(vm.hasMorePrompts == true)
+
+        await vm.loadMorePromptsIfNeeded(currentItem: vm.prompts[1])
+        #expect(vm.prompts.map(\.id) == ["page-prompt-1", "page-prompt-2", "page-prompt-3", "page-prompt-4"])
+        #expect(vm.hasMorePrompts == true)
+
+        await vm.loadMorePromptsIfNeeded(currentItem: vm.prompts[3])
+        #expect(vm.prompts.map(\.id) == ["page-prompt-1", "page-prompt-2", "page-prompt-3", "page-prompt-4", "page-prompt-5"])
+        #expect(vm.hasMorePrompts == false)
+
+        vm.selectedCategoryFilter = "General"
+        vm.searchQuery = "Prompt 5"
+        #expect(vm.filteredPrompts.map(\.id) == ["page-prompt-5"])
+    }
+
+    @Test("Refresh transfer caches consumes task group results without sequential re-fetch")
+    @MainActor
+    func refreshTransferCachesConsumesTaskGroupResults() async {
+        let orgs = [
+            Organization(id: "cache-org-1", name: "Org One", slug: "org-one"),
+            Organization(id: "cache-org-2", name: "Org Two", slug: "org-two")
+        ]
+
+        let reelsRecorder = VaultCallRecorder()
+        let reelStore = MockVaultStore(label: "local", recorder: reelsRecorder, reels: [], prompts: [], organizations: orgs)
+        let reelRepository = VaultRepository(localAdapter: reelStore, remoteAdapter: reelStore, modeProvider: { false })
+        let reelVM = ReelListViewModel(repository: reelRepository)
+        await reelVM.loadData()
+        // 1 initial page fetch + 1 fetch per organization; the old code re-fetched sequentially.
+        #expect(reelsRecorder.calls.filter { $0 == "local.fetchReels" }.count == 3)
+
+        let promptsRecorder = VaultCallRecorder()
+        let promptStore = MockVaultStore(label: "local", recorder: promptsRecorder, reels: [], prompts: [], organizations: orgs)
+        let promptRepository = VaultRepository(localAdapter: promptStore, remoteAdapter: promptStore, modeProvider: { false })
+        let promptVM = SavedPromptsViewModel(repository: promptRepository)
+        await promptVM.loadPrompts()
+        #expect(promptsRecorder.calls.filter { $0 == "local.fetchSavedPrompts" }.count == 3)
+    }
 }
 
     @Test("SubscriptionService cloudMonthlyProductID constant")
@@ -1186,6 +1412,7 @@ private struct MockVaultStore: VaultStore {
     let recorder: VaultCallRecorder
     let reels: [Reel]
     let prompts: [SavedPrompt]
+    var organizations: [Organization] = []
 
     var isLocal: Bool { label == "local" }
     var hasAICredentials: Bool { true }
@@ -1194,9 +1421,17 @@ private struct MockVaultStore: VaultStore {
         recorder.record("\(label).\(call)")
     }
 
-    func fetchReels(orgId: String?, folderId: String?) async throws -> [Reel] {
+    private static func paginate<T>(_ items: [T], limit: Int?, offset: Int?) -> [T] {
+        guard limit != nil || offset != nil else { return items }
+        let start = min(max(offset ?? 0, 0), items.count)
+        guard let limit else { return Array(items[start...]) }
+        guard limit > 0, start < items.count else { return [] }
+        return Array(items[start..<min(start + limit, items.count)])
+    }
+
+    func fetchReels(orgId: String?, folderId: String?, limit: Int?, offset: Int?) async throws -> [Reel] {
         record("fetchReels")
-        return reels
+        return Self.paginate(reels, limit: limit, offset: offset)
     }
 
     func fetchReel(id: String) async throws -> Reel {
@@ -1248,7 +1483,7 @@ private struct MockVaultStore: VaultStore {
 
     func fetchOrganizations() async throws -> [Organization] {
         record("fetchOrganizations")
-        return []
+        return organizations
     }
 
     func updateOrganization(id: String, name: String?, logoData: String?) async throws -> Organization {
@@ -1256,9 +1491,9 @@ private struct MockVaultStore: VaultStore {
         return Organization(id: id, name: name ?? "mock", slug: "mock", logoData: logoData)
     }
 
-    func fetchSavedPrompts(orgId: String?) async throws -> [SavedPrompt] {
+    func fetchSavedPrompts(orgId: String?, limit: Int?, offset: Int?) async throws -> [SavedPrompt] {
         record("fetchSavedPrompts")
-        return prompts
+        return Self.paginate(prompts, limit: limit, offset: offset)
     }
 
     func createSavedPrompt(_ prompt: SavedPrompt) async throws -> SavedPrompt {

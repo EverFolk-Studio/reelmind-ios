@@ -112,6 +112,79 @@ public enum VaultCatalog: Sendable {
         isDuplicateReel(url: reel.url, in: targetReels)
     }
 
+    // MARK: - Indexed lookups (O(1) counterpart checks)
+
+    /// Precomputed lookup table equivalent to `hasCounterpart(prompt:in:)` but O(1)
+    /// per check once built. Rebuilding is O(n); intended to be cached alongside
+    /// the underlying prompt list instead of rescanning it for every rendered row.
+    public struct PromptKeyIndex: Sendable {
+        private var keys: Set<String> = []
+
+        public init(prompts: [SavedPrompt] = []) {
+            keys.reserveCapacity(prompts.count * 4)
+            for prompt in prompts {
+                insert(prompt)
+            }
+        }
+
+        public mutating func insert(_ prompt: SavedPrompt) {
+            let contentKey = VaultCatalog.normalizedPromptKey(spanish: prompt.content, english: "")
+            if !contentKey.isEmpty {
+                keys.insert("c\u{1F}\(contentKey)")
+            }
+            let englishKey = VaultCatalog.normalizedPromptKey(spanish: "", english: prompt.englishContent)
+            if !englishKey.isEmpty {
+                keys.insert("e\u{1F}\(englishKey)")
+            }
+            let titleKey = VaultCatalog.normalizedPromptKey(spanish: prompt.title, english: "")
+            if !titleKey.isEmpty {
+                keys.insert("t\u{1F}\(titleKey)")
+            }
+            let bilingualKey = VaultCatalog.normalizedPromptKey(spanish: prompt.content, english: prompt.englishContent)
+            if !bilingualKey.isEmpty {
+                keys.insert("b\u{1F}\(bilingualKey)")
+            }
+        }
+
+        public func contains(_ prompt: SavedPrompt) -> Bool {
+            let contentKey = VaultCatalog.normalizedPromptKey(spanish: prompt.content, english: "")
+            if !contentKey.isEmpty, keys.contains("c\u{1F}\(contentKey)") {
+                return true
+            }
+            let englishKey = VaultCatalog.normalizedPromptKey(spanish: "", english: prompt.englishContent)
+            if !englishKey.isEmpty, keys.contains("e\u{1F}\(englishKey)") {
+                return true
+            }
+            let titleKey = VaultCatalog.normalizedPromptKey(spanish: prompt.title, english: "")
+            if !titleKey.isEmpty, keys.contains("t\u{1F}\(titleKey)") {
+                return true
+            }
+            let bilingualKey = VaultCatalog.normalizedPromptKey(spanish: prompt.content, english: prompt.englishContent)
+            return !bilingualKey.isEmpty && keys.contains("b\u{1F}\(bilingualKey)")
+        }
+    }
+
+    /// Precomputed lookup table equivalent to `hasCounterpart(reel:in:)` but O(1)
+    /// per check once built.
+    public struct ReelURLIndex: Sendable {
+        private var normalizedURLs: Set<String> = []
+
+        public init(reels: [Reel] = []) {
+            normalizedURLs.reserveCapacity(reels.count)
+            for reel in reels {
+                insert(reel)
+            }
+        }
+
+        public mutating func insert(_ reel: Reel) {
+            normalizedURLs.insert(URLValidator.normalizedURL(reel.url))
+        }
+
+        public func contains(_ reel: Reel) -> Bool {
+            normalizedURLs.contains(URLValidator.normalizedURL(reel.url))
+        }
+    }
+
     // MARK: - Non-empty filtering
 
     /// Keeps only the categories whose count is greater than zero, preserving input order

@@ -7,13 +7,23 @@ import Foundation
 public final class HiddenContentStore: Sendable {
     public static let shared = HiddenContentStore()
 
+    /// Posted whenever hidden reels or blocked authors change.
+    public static let didChangeNotification = Notification.Name("HiddenContentStoreDidChange")
+
     private let userDefaults: UserDefaults
     private let appGroupIdentifier = "group.es.everfolkstudio.ReelMind"
     private let hiddenReelsKey = "reelmind_hidden_reel_ids"
     private let blockedAuthorsKey = "reelmind_blocked_authors"
+    /// Cheap in-memory counter so cached filtered lists can detect external changes.
+    public private(set) var revision: Int = 0
 
     private init() {
         self.userDefaults = UserDefaults(suiteName: appGroupIdentifier) ?? .standard
+    }
+
+    private func notifyDidChange() {
+        revision &+= 1
+        NotificationCenter.default.post(name: Self.didChangeNotification, object: nil)
     }
 
     // MARK: - Persistent Storage
@@ -63,11 +73,13 @@ public final class HiddenContentStore: Sendable {
         var current = storedHiddenReelIDs
         current.insert(id)
         self.storedHiddenReelIDs = current
+        notifyDidChange()
     }
 
     /// Remove all hidden reel IDs, effectively unhiding all reels.
     public func unhideAll() {
         storedHiddenReelIDs = []
+        notifyDidChange()
     }
 
     /// Check if a given reel ID is currently hidden.
@@ -89,6 +101,7 @@ public final class HiddenContentStore: Sendable {
         var current = storedBlockedAuthors
         current.insert(key)
         self.storedBlockedAuthors = current
+        notifyDidChange()
     }
 
     /// Remove an author from the block list.
@@ -98,6 +111,7 @@ public final class HiddenContentStore: Sendable {
         var current = storedBlockedAuthors
         current.remove(key)
         self.storedBlockedAuthors = current
+        notifyDidChange()
     }
 
     /// Check whether an author is currently blocked (case-insensitive).
@@ -113,5 +127,6 @@ public final class HiddenContentStore: Sendable {
     public func clearAll() {
         storedHiddenReelIDs = []
         storedBlockedAuthors = []
+        notifyDidChange()
     }
 }

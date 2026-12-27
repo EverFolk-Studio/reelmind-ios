@@ -12,6 +12,14 @@ private final class ThreadSafeLogoCache: @unchecked Sendable {
     let cache = NSCache<NSString, NSData>()
 }
 
+private final class ThreadSafeLogoImageCache: @unchecked Sendable {
+    let cache = NSCache<NSString, UIImage>()
+
+    init() {
+        cache.countLimit = 64
+    }
+}
+
 public final class OrganizationLogoStore: Sendable {
     public static let shared = OrganizationLogoStore()
 
@@ -24,6 +32,9 @@ public final class OrganizationLogoStore: Sendable {
     // In-memory cache: safeOrgId -> NSData. Avoids disk I/O on SwiftUI re-renders.
     private let memoryCacheBox = ThreadSafeLogoCache()
     private var memoryCache: NSCache<NSString, NSData> { memoryCacheBox.cache }
+    // Decoded image cache avoids re-running UIImage(data:) on every SwiftUI body pass.
+    private let imageCacheBox = ThreadSafeLogoImageCache()
+    private var imageCache: NSCache<NSString, UIImage> { imageCacheBox.cache }
 
     public init() {}
 
@@ -95,8 +106,9 @@ public final class OrganizationLogoStore: Sendable {
     public func saveLogo(_ data: Data, for orgId: String) {
         guard !orgId.isEmpty, !data.isEmpty else { return }
 
-        // Invalidate memory cache so the next render fetches the fresh data
+        // Invalidate memory caches so the next render fetches the fresh data
         memoryCache.removeObject(forKey: orgId as NSString)
+        imageCache.removeObject(forKey: orgId as NSString)
 
         let url = fileURL(for: orgId)
         do {
@@ -110,11 +122,13 @@ public final class OrganizationLogoStore: Sendable {
     public func removeLogo(for orgId: String) {
         guard !orgId.isEmpty else { return }
         memoryCache.removeObject(forKey: orgId as NSString)
+        imageCache.removeObject(forKey: orgId as NSString)
         try? FileManager.default.removeItem(at: fileURL(for: orgId))
     }
 
     public func purgeAllLogos() {
         memoryCache.removeAllObjects()
+        imageCache.removeAllObjects()
         let directory = logosDirectory
         guard let contents = try? FileManager.default.contentsOfDirectory(
             at: directory,
@@ -152,8 +166,14 @@ public final class OrganizationLogoStore: Sendable {
     }
 
     public func loadLogoImage(for org: Organization?) -> UIImage? {
-        guard let data = loadLogoData(for: org) else { return nil }
-        return UIImage(data: data)
+        guard let org else { return nil }
+        let key = org.id as NSString
+        if let cached = imageCache.object(forKey: key) {
+            return cached
+        }
+        guard let data = loadLogoData(for: org), let image = UIImage(data: data) else { return nil }
+        imageCache.setObject(image, forKey: key)
+        return image
     }
 
     // MARK: - Helpers

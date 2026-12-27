@@ -13,7 +13,7 @@ protocol VaultStore: Sendable {
     var isLocal: Bool { get }
     var hasAICredentials: Bool { get }
 
-    func fetchReels(orgId: String?, folderId: String?) async throws -> [Reel]
+    func fetchReels(orgId: String?, folderId: String?, limit: Int?, offset: Int?) async throws -> [Reel]
     func fetchReel(id: String) async throws -> Reel
     func analyzeAndSaveReel(url: String, orgId: String?) async throws -> Reel
     func updateReel(id: String, request: ReelUpdateRequest) async throws -> Reel
@@ -27,7 +27,7 @@ protocol VaultStore: Sendable {
     func fetchOrganizations() async throws -> [Organization]
     func updateOrganization(id: String, name: String?, logoData: String?) async throws -> Organization
 
-    func fetchSavedPrompts(orgId: String?) async throws -> [SavedPrompt]
+    func fetchSavedPrompts(orgId: String?, limit: Int?, offset: Int?) async throws -> [SavedPrompt]
     func createSavedPrompt(_ prompt: SavedPrompt) async throws -> SavedPrompt
     func updateSavedPrompt(_ prompt: SavedPrompt) async throws -> SavedPrompt
     func deleteSavedPrompt(id: String) async throws
@@ -42,6 +42,16 @@ extension VaultStore {
     func updateOrganization(id: String, name: String) async throws -> Organization {
         try await updateOrganization(id: id, name: name, logoData: nil)
     }
+
+    /// Backwards-compatible convenience overload preserving the pre-pagination signature.
+    func fetchReels(orgId: String?, folderId: String?) async throws -> [Reel] {
+        try await fetchReels(orgId: orgId, folderId: folderId, limit: nil, offset: nil)
+    }
+
+    /// Backwards-compatible convenience overload preserving the pre-pagination signature.
+    func fetchSavedPrompts(orgId: String?) async throws -> [SavedPrompt] {
+        try await fetchSavedPrompts(orgId: orgId, limit: nil, offset: nil)
+    }
 }
 
 // MARK: - Local Adapter (on-device App Group JSON vault + Gemini)
@@ -54,15 +64,33 @@ struct LocalVaultAdapter: VaultStore {
 
     private var service: LocalVaultService { LocalVaultService.shared }
 
-    func fetchReels(orgId: String?, folderId: String?) async throws -> [Reel] {
+    func fetchReels(orgId: String?, folderId: String?, limit: Int?, offset: Int?) async throws -> [Reel] {
         let all = await service.loadReels()
-        return all.filter { reel in
+        let filtered = all.filter { reel in
             if reel.orgId != orgId { return false }
             if let folderId, !folderId.isEmpty {
                 return reel.folderId == folderId
             }
             return true
         }
+        guard limit != nil || offset != nil else { return filtered }
+        let sorted = filtered.sorted { lhs, rhs in
+            if lhs.createdAt != rhs.createdAt { return lhs.createdAt > rhs.createdAt }
+            return lhs.id < rhs.id
+        }
+        return Self.paginated(sorted, limit: limit, offset: offset)
+    }
+
+    /// Slices an already ordered collection using defensive 0-based bounds.
+    /// Non-positive limits return an empty page; missing offsets start at 0.
+    private static func paginated<T>(_ items: [T], limit: Int?, offset: Int?) -> [T] {
+        let start = min(max(offset ?? 0, 0), items.count)
+        guard let limit else {
+            return Array(items[start...])
+        }
+        guard limit > 0, start < items.count else { return [] }
+        let end = min(start + limit, items.count)
+        return Array(items[start..<end])
     }
 
     // MARK: - CloudKit Sync Trigger
@@ -196,9 +224,16 @@ struct LocalVaultAdapter: VaultStore {
         throw ReelMindError.serverError(message: "Organization with id \(id) not found in local vault.")
     }
 
-    func fetchSavedPrompts(orgId: String?) async throws -> [SavedPrompt] {
+    func fetchSavedPrompts(orgId: String?, limit: Int?, offset: Int?) async throws -> [SavedPrompt] {
         let all = await service.loadPrompts()
-        return all.filter { $0.orgId == orgId }
+        let filtered = all.filter { $0.orgId == orgId }
+        guard limit != nil || offset != nil else { return filtered }
+        let sorted = filtered.sorted { lhs, rhs in
+            if lhs.updatedAt != rhs.updatedAt { return lhs.updatedAt > rhs.updatedAt }
+            if lhs.createdAt != rhs.createdAt { return lhs.createdAt > rhs.createdAt }
+            return lhs.id < rhs.id
+        }
+        return Self.paginated(sorted, limit: limit, offset: offset)
     }
 
     func createSavedPrompt(_ prompt: SavedPrompt) async throws -> SavedPrompt {
@@ -234,8 +269,8 @@ struct RemoteAPIAdapter: VaultStore {
 
     private var client: APIClient { APIClient.shared }
 
-    func fetchReels(orgId: String?, folderId: String?) async throws -> [Reel] {
-        try await client.fetchReels(folderId: folderId, orgId: orgId)
+    func fetchReels(orgId: String?, folderId: String?, limit: Int?, offset: Int?) async throws -> [Reel] {
+        try await client.fetchReels(folderId: folderId, orgId: orgId, limit: limit, offset: offset)
     }
 
     func fetchReel(id: String) async throws -> Reel {
@@ -292,8 +327,8 @@ struct RemoteAPIAdapter: VaultStore {
         try await client.updateOrganization(id: id, name: name, logoData: logoData)
     }
 
-    func fetchSavedPrompts(orgId: String?) async throws -> [SavedPrompt] {
-        try await client.fetchSavedPrompts(orgId: orgId)
+    func fetchSavedPrompts(orgId: String?, limit: Int?, offset: Int?) async throws -> [SavedPrompt] {
+        try await client.fetchSavedPrompts(orgId: orgId, limit: limit, offset: offset)
     }
 
     func createSavedPrompt(_ prompt: SavedPrompt) async throws -> SavedPrompt {
@@ -357,8 +392,13 @@ public final class VaultRepository: Sendable {
 
     // MARK: - Reels
 
-    public func fetchReels(folderId: String? = nil, orgId: String? = nil) async throws -> [Reel] {
-        try await activeStore.fetchReels(orgId: orgId, folderId: folderId)
+    public func fetchReels(
+        folderId: String? = nil,
+        orgId: String? = nil,
+        limit: Int? = nil,
+        offset: Int? = nil
+    ) async throws -> [Reel] {
+        try await activeStore.fetchReels(orgId: orgId, folderId: folderId, limit: limit, offset: offset)
     }
 
     public func fetchReel(id: String) async throws -> Reel {
@@ -534,8 +574,12 @@ public final class VaultRepository: Sendable {
 
     // MARK: - Saved Prompts (Personal & Organization Sync)
 
-    public func fetchSavedPrompts(orgId: String? = nil) async throws -> [SavedPrompt] {
-        try await activeStore.fetchSavedPrompts(orgId: orgId)
+    public func fetchSavedPrompts(
+        orgId: String? = nil,
+        limit: Int? = nil,
+        offset: Int? = nil
+    ) async throws -> [SavedPrompt] {
+        try await activeStore.fetchSavedPrompts(orgId: orgId, limit: limit, offset: offset)
     }
 
     public func createSavedPrompt(_ prompt: SavedPrompt) async throws -> SavedPrompt {
