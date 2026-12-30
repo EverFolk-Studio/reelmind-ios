@@ -89,7 +89,7 @@ public struct CloudSubscriptionView: View {
                 icon: "bolt.fill",
                 tint: .orange,
                 title: "IA lista desde el primer segundo",
-                subtitle: "Sin crear cuentas en Google AI Studio ni gestionar claves API manualmente."
+                subtitle: "Sin configurar nada: activa tu suscripción y empieza a analizar al instante."
             )
             BenefitRow(
                 icon: "film.stack.fill",
@@ -138,7 +138,7 @@ public struct CloudSubscriptionView: View {
                 }
 
                 Divider()
-                ComparisonLine(label: "Clave IA de Gemini", free: "Tu clave API", cloud: "Incluida")
+                ComparisonLine(label: "Análisis IA de Reels", free: "Manual", cloud: "Incluido")
                 Divider()
                 ComparisonLine(label: "Servidor", free: "Manual", cloud: "Gestionado")
                 Divider()

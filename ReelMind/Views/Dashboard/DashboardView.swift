@@ -39,7 +39,7 @@ public struct DashboardView: View {
                     .padding(.horizontal, 16)
                     .padding(.top, 4)
 
-                // Onboarding / AI Setup Banner if API key is missing
+                // Onboarding / AI Setup Banner if cloud AI is not active
                 if !VaultRepository.shared.hasAICredentials {
                     NavigationLink {
                         SettingsView()
@@ -52,7 +52,7 @@ public struct DashboardView: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityElement(children: .combine)
-                    .accessibilityHint("Opens Settings to add your Gemini API key.")
+                    .accessibilityHint("Opens Settings to activate ReelMind Cloud.")
                 }
 
                 // Folder Filter Bar
@@ -562,7 +562,7 @@ public struct DashboardView: View {
     }
 
     private var aiSetupBannerHeadline: some View {
-        Text("Activate Free Gemini AI")
+        Text("Activate ReelMind Cloud")
             .font(.subheadline.weight(.heavy))
             .foregroundStyle(NeoBrutalTheme.ink)
             .multilineTextAlignment(.leading)
@@ -570,7 +570,7 @@ public struct DashboardView: View {
     }
 
     private var aiSetupBannerSubtitle: some View {
-        Text("Tap here to add your free Gemini key in 1 click & analyze reels.")
+        Text("Tap here to open Settings and enable AI analysis with ReelMind Cloud.")
             .font(.caption.weight(.medium))
             .foregroundStyle(NeoBrutalTheme.ink.opacity(0.8))
             .multilineTextAlignment(.leading)

@@ -26,7 +26,7 @@ extension SettingsViewModel {
             // Test local Gemini API Key
             guard !geminiApiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                 connectionSuccess = false
-                statusMessage = "Please enter your Gemini API Key first."
+                statusMessage = Locale.current.language.languageCode?.identifier == "es" ? "Activa ReelMind Cloud en Ajustes para usar el análisis con IA." : "Enable ReelMind Cloud in Settings to use AI analysis."
                 return
             }
 

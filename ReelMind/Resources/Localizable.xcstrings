@@ -307,36 +307,36 @@
         }
       }
     },
-    "Activate Free Gemini AI": {
+    "Activate ReelMind Cloud": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Activate Free Gemini AI"
+            "value": "Activate ReelMind Cloud"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Activa tu IA gratuita de Gemini"
+            "value": "Activa ReelMind Cloud"
           }
         }
       }
     },
-    "Tap here to add your free Gemini key in 1 click & analyze reels.": {
+    "Tap here to open Settings and enable AI analysis with ReelMind Cloud.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tap here to add your free Gemini key in 1 click & analyze reels."
+            "value": "Tap here to open Settings and enable AI analysis with ReelMind Cloud."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toca aquí para añadir tu clave gratuita de Gemini en 1 clic y analizar reels."
+            "value": "Toca aquí para abrir Ajustes y activar el análisis con IA con ReelMind Cloud."
           }
         }
       }
@@ -953,40 +953,6 @@
         }
       }
     },
-    "Google Gemini API Key": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Google Gemini API Key"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Clave API de Google Gemini"
-          }
-        }
-      }
-    },
-    "Get Free Gemini Key (1 click)": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Get Free Gemini Key (1 click)"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Obtén tu clave gratuita de Gemini (1 clic)"
-          }
-        }
-      }
-    },
     "AI Model": {
       "extractionState": "manual",
       "localizations": {
@@ -1175,23 +1141,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Verificar Motor de IA"
-          }
-        }
-      }
-    },
-    "ReelMind runs 100% locally on your iPhone using your private Gemini Key. Your data never touches any third-party server.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ReelMind runs 100% locally on your iPhone using your private Gemini Key. Your data never touches any third-party server."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ReelMind funciona 100% en local en tu iPhone usando tu clave privada de Gemini. Tus datos nunca pasan por servidores de terceros."
           }
         }
       }
@@ -1621,19 +1570,19 @@
         }
       }
     },
-    "Please add your free Google Gemini API Key in Settings to analyze reels.": {
+    "Enable ReelMind Cloud in Settings to use AI analysis.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Please add your free Google Gemini API Key in Settings to analyze reels."
+            "value": "Enable ReelMind Cloud in Settings to use AI analysis."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Por favor añade tu clave gratuita de Google Gemini en Ajustes para analizar reels."
+            "value": "Activa ReelMind Cloud en Ajustes para usar el análisis con IA."
           }
         }
       }

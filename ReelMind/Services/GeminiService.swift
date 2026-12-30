@@ -40,8 +40,8 @@ public final class GeminiService: Sendable {
     public func analyzeContent(urlOrText: String) async throws -> Reel {
         guard hasApiKey else {
             let errorMsg = isCurrentLanguageSpanish
-                ? "Por favor añade tu clave gratuita de Google Gemini en Ajustes para analizar reels."
-                : "Please add your free Google Gemini API Key in Settings to analyze reels."
+                ? "Activa ReelMind Cloud en Ajustes para usar el análisis con IA."
+                : "Enable ReelMind Cloud in Settings to use AI analysis."
             throw ReelMindError.serverError(message: errorMsg)
         }
 
@@ -129,8 +129,8 @@ public final class GeminiService: Sendable {
     public func optimizePrompt(prompt: String, targetModel: String) async throws -> [PromptVariation] {
         guard hasApiKey else {
             let errorMsg = isCurrentLanguageSpanish
-                ? "Por favor configura tu clave de Gemini en Ajustes."
-                : "Please configure your Gemini API Key in Settings."
+                ? "Activa ReelMind Cloud en Ajustes para usar el análisis con IA."
+                : "Enable ReelMind Cloud in Settings to use AI analysis."
             throw ReelMindError.serverError(message: errorMsg)
         }
 
@@ -171,8 +171,8 @@ public final class GeminiService: Sendable {
     public func askVault(question: String, vaultContext: String) async throws -> String {
         guard hasApiKey else {
             let errorMsg = isCurrentLanguageSpanish
-                ? "Por favor configura tu clave de Gemini en Ajustes."
-                : "Please configure your Gemini API Key in Settings."
+                ? "Activa ReelMind Cloud en Ajustes para usar el análisis con IA."
+                : "Enable ReelMind Cloud in Settings to use AI analysis."
             throw ReelMindError.serverError(message: errorMsg)
         }
 
@@ -232,8 +232,8 @@ public final class GeminiService: Sendable {
     public func analyzeAndTranslatePrompt(_ promptText: String, availableCategories: [String]) async throws -> PromptAutoMetadata {
         guard hasApiKey else {
             let errorMsg = isCurrentLanguageSpanish
-                ? "Por favor configura tu clave de Gemini en Ajustes."
-                : "Please configure your Gemini API Key in Settings."
+                ? "Activa ReelMind Cloud en Ajustes para usar el análisis con IA."
+                : "Enable ReelMind Cloud in Settings to use AI analysis."
             throw ReelMindError.serverError(message: errorMsg)
         }
 
@@ -306,8 +306,8 @@ public final class GeminiService: Sendable {
     public func testApiKey() async throws {
         guard hasApiKey else {
             let errorMsg = isCurrentLanguageSpanish
-                ? "Por favor añade tu clave de Gemini en Ajustes."
-                : "Please add your Gemini API Key in Settings."
+                ? "Activa ReelMind Cloud en Ajustes para usar el análisis con IA."
+                : "Enable ReelMind Cloud in Settings to use AI analysis."
             throw ReelMindError.serverError(message: errorMsg)
         }
 

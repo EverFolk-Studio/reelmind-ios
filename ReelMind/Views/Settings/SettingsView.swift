@@ -120,7 +120,7 @@ public struct SettingsView: View {
 
                     Text(viewModel.useServerMode
                          ? "El análisis de vídeo (yt-dlp + fotogramas) y la base de datos multiusuario se gestionan en tu servidor."
-                         : "El análisis se procesa directamente en tu iPhone usando tu clave personal de Gemini AI Studio.")
+                         : "El análisis con IA se activa con ReelMind Cloud desde esta pantalla.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

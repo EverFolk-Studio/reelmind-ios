@@ -8,6 +8,32 @@ struct CloudAccountSection: View {
 
     var body: some View {
         Section {
+            // ReelMind Cloud Subscription row — always visible in Settings
+            HStack {
+                Button {
+                    viewModel.showCloudSubscriptionSheet = true
+                } label: {
+                    HStack {
+                        Image(systemName: "cloud.fill")
+                        Text("ReelMind Cloud (0,99 €/mes)")
+                            .font(.subheadline)
+                    }
+                }
+                .buttonStyle(.plain)
+
+                if SubscriptionService.shared.isCloudSubscribed {
+                    Image(systemName: "checkmark.seal.fill")
+                        .foregroundStyle(.green)
+                        .font(.subheadline)
+                }
+            }
+        } header: {
+            Text("Suscripción")
+        } footer: {
+            Text("Activa ReelMind Cloud para el análisis con IA sin configurar nada.")
+        }
+
+        Section {
             Toggle("Modo Servidor Propio", isOn: $viewModel.useServerMode)
                 .tint(NeoBrutalTheme.lime)
                 .onChange(of: viewModel.useServerMode) { _, _ in
@@ -122,28 +148,6 @@ struct CloudAccountSection: View {
                         ProgressView()
                             .progressViewStyle(.circular)
                         Spacer()
-                    }
-                }
-            }
-
-            Section {
-                // ReelMind Cloud Subscription row
-                HStack {
-                    Button {
-                        viewModel.showCloudSubscriptionSheet = true
-                    } label: {
-                        HStack {
-                            Image(systemName: "cloud.fill")
-                            Text("ReelMind Cloud (0,99 €/mes)")
-                                .font(.subheadline)
-                        }
-                    }
-                    .buttonStyle(.plain)
-
-                    if SubscriptionService.shared.isCloudSubscribed {
-                        Image(systemName: "checkmark.seal.fill")
-                            .foregroundStyle(.green)
-                            .font(.subheadline)
                     }
                 }
             }
