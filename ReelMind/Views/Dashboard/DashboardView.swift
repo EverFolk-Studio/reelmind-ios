@@ -21,6 +21,7 @@ public struct DashboardView: View {
     @State private var logoRefreshToken = UUID()
     @State private var orgLogoProcessingTask: Task<Void, Never>? = nil
     @State private var showingCloudKitShareSheet = false
+    @State private var showingTipJarSheet = false
     @State private var shareShare: CKShare?
     @State private var shareContainer: CKContainer?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -328,6 +329,15 @@ public struct DashboardView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     HStack(spacing: 12) {
                         Button {
+                            showingTipJarSheet = true
+                        } label: {
+                            Image(systemName: "bolt.heart.fill")
+                                .font(.title3)
+                                .foregroundStyle(Color.pink)
+                        }
+                        .accessibilityLabel("Apoyar a ReelMind")
+
+                        Button {
                             showingFoldersSheet = true
                         } label: {
                             Image(systemName: "folder.badge.gearshape")
@@ -408,6 +418,9 @@ public struct DashboardView: View {
                 if let share = shareShare, let container = shareContainer {
                     CloudKitShareSheet(share: share, container: container)
                 }
+            }
+            .sheet(isPresented: $showingTipJarSheet) {
+                TipJarSheet()
             }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("ReelMindCloudKitShareAccepted"))) { _ in
                 Task {

@@ -26,12 +26,14 @@
 		28A7F758BE596A70C6D3589B /* DataPrivacySection.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCB42BF44E34F0F48ED72347 /* DataPrivacySection.swift */; };
 		29135C082B518D5408D4B0A6 /* AppLockView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DECC11B268B7680EF6D67DB /* AppLockView.swift */; };
 		29447CC43E41B34369448371 /* SettingsViewModel+AIMotor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D10CAAB28BC7D0671810381 /* SettingsViewModel+AIMotor.swift */; };
+		2DEC8BA72152CCE9C8B9CA44 /* TipJarSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 890D0AB1BC52E203908D1C65 /* TipJarSheet.swift */; };
 		2EC3B909763B0C1FE6140276 /* IngestionViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B1309F78AD30D79BAED04C0 /* IngestionViewModel.swift */; };
 		30A643322836DD5E04F111F8 /* OAuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6D78B6D468F93A9FC61AE5D /* OAuthService.swift */; };
 		31A04A8F3AEDE28756A81C67 /* ToolCatalogStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21E3E40800C21795EAD27504 /* ToolCatalogStore.swift */; };
 		33230379349C77DBEF1FF27C /* CloudKitSharingService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14537B02BC2483FAECC37EA4 /* CloudKitSharingService.swift */; };
 		35EF8D86A82A9430F1D97628 /* LocalVaultService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A204BB9EA56AF8E498661E6 /* LocalVaultService.swift */; };
 		38C471E10399B13FE356B5A5 /* ShareExtensionTip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91886C53D417ACB6F9528DA5 /* ShareExtensionTip.swift */; };
+		3ACA26ECCE3D64A5953CEF2E /* TipJarStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A609DEC3737CAD570DD5EA07 /* TipJarStore.swift */; };
 		3C86DBBE14D19426DA219184 /* APIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6CE3087ABBC6837AFEC9CEB /* APIClient.swift */; };
 		40A7BEFAF427F18A07877826 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5743F77523A578756A34D48C /* AppSettings.swift */; };
 		435FA2A323C60D8602C10E55 /* SubscriptionAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = D81133F8B1E0D81E1F0232E4 /* SubscriptionAdapter.swift */; };
@@ -103,6 +105,7 @@
 		BED9B5D9353AAC5D8628845C /* PromptCardRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1C56C821CEAED2894D5B66E /* PromptCardRow.swift */; };
 		C4E5585AF8B15D7C8C41E5B0 /* CloudKitSyncService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64CE6EC88FF8EA87FABD7863 /* CloudKitSyncService.swift */; };
 		C5485D67F3784B92E619DE3C /* OrganizationBadgeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62EAE6383A6B89E048A2FFBD /* OrganizationBadgeView.swift */; };
+		C561D69936873E8BE2AC110F /* TipJarStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A609DEC3737CAD570DD5EA07 /* TipJarStore.swift */; };
 		C57781A83B7C9BD592B1A594 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5743F77523A578756A34D48C /* AppSettings.swift */; };
 		C61BAEB81839D7B705381CA1 /* CrashDiagnosticsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5038FD2E1C9A349D9A9F77F7 /* CrashDiagnosticsService.swift */; };
 		C625F9BBB3975D61B8D7D5F7 /* ReviewPromptService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CDCC6EB4B487DFA88880CA8 /* ReviewPromptService.swift */; };
@@ -214,6 +217,7 @@
 		7083630CAA0CC3E32313F630 /* SecuritySection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SecuritySection.swift; sourceTree = "<group>"; };
 		7B1309F78AD30D79BAED04C0 /* IngestionViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IngestionViewModel.swift; sourceTree = "<group>"; };
 		88FAC099C3706696A6932023 /* StoreKitConfig.storekit */ = {isa = PBXFileReference; path = StoreKitConfig.storekit; sourceTree = "<group>"; };
+		890D0AB1BC52E203908D1C65 /* TipJarSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TipJarSheet.swift; sourceTree = "<group>"; };
 		89C1E347AAA17F3F082C6FA0 /* PromptVariation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PromptVariation.swift; sourceTree = "<group>"; };
 		8C712814689736512D3E25C8 /* ReelMindTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReelMindTests.swift; sourceTree = "<group>"; };
 		8D10CAAB28BC7D0671810381 /* SettingsViewModel+AIMotor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SettingsViewModel+AIMotor.swift"; sourceTree = "<group>"; };
@@ -230,6 +234,7 @@
 		A16B291A9B3F96628D400C7F /* Folder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Folder.swift; sourceTree = "<group>"; };
 		A1F0B71A666CC9A48762C422 /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
 		A3C8B2F1A06F273A1BD29C78 /* WidgetVaultReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetVaultReader.swift; sourceTree = "<group>"; };
+		A609DEC3737CAD570DD5EA07 /* TipJarStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TipJarStore.swift; sourceTree = "<group>"; };
 		A71D6A9A7E98D11B23E9E41A /* ReelMindWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReelMindWidget.swift; sourceTree = "<group>"; };
 		AD1CCC8B855287706183A946 /* ReelMind.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = ReelMind.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		AE8F874DD7F0C4F567D568A7 /* VaultCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultCatalog.swift; sourceTree = "<group>"; };
@@ -344,6 +349,7 @@
 				4EA93686958C4E652895EA2F /* SecurityAuditLogger.swift */,
 				9CA629BE65BE01C3AAAD0609 /* SubscriptionService.swift */,
 				3F4599AF30560A7150AB4F8D /* SupportContact.swift */,
+				A609DEC3737CAD570DD5EA07 /* TipJarStore.swift */,
 				21E3E40800C21795EAD27504 /* ToolCatalogStore.swift */,
 				AE8F874DD7F0C4F567D568A7 /* VaultCatalog.swift */,
 				8E731E0677D99EF801D59631 /* VaultRepository.swift */,
@@ -445,6 +451,7 @@
 			children = (
 				4BBE79BD2FF4DF3C2951A606 /* CloudSubscriptionView.swift */,
 				B557C25AA2E60FCEDA4A43FD /* SettingsView.swift */,
+				890D0AB1BC52E203908D1C65 /* TipJarSheet.swift */,
 				33C47A89D23249FDC0AE9A03 /* Sections */,
 			);
 			path = Settings;
@@ -742,6 +749,7 @@
 				146FDEF16EA8C25F6B35A95C /* SubscriptionAdapter.swift in Sources */,
 				88E7BD0190F668D78EE1C358 /* SubscriptionService.swift in Sources */,
 				C70E940722FAC07042FE2FD5 /* SupportContact.swift in Sources */,
+				C561D69936873E8BE2AC110F /* TipJarStore.swift in Sources */,
 				31A04A8F3AEDE28756A81C67 /* ToolCatalogStore.swift in Sources */,
 				FBF32D10028F98532033599C /* VaultCatalog.swift in Sources */,
 				75F74D0B4F825BF85BE84948 /* VaultCitation.swift in Sources */,
@@ -821,6 +829,8 @@
 				435FA2A323C60D8602C10E55 /* SubscriptionAdapter.swift in Sources */,
 				5AABDC3BF59C1392C7288798 /* SubscriptionService.swift in Sources */,
 				9A8EFA917D5DC91FCE6C18CE /* SupportContact.swift in Sources */,
+				2DEC8BA72152CCE9C8B9CA44 /* TipJarSheet.swift in Sources */,
+				3ACA26ECCE3D64A5953CEF2E /* TipJarStore.swift in Sources */,
 				57C6D33A403D939AD69BD4FC /* ToolCatalogStore.swift in Sources */,
 				937B7A0A24C8C7297D005214 /* ToolFilterBar.swift in Sources */,
 				0751307C8065A5E5E38F207B /* VaultCatalog.swift in Sources */,

@@ -6,6 +6,7 @@ import AuthenticationServices
 struct CloudAccountSection: View {
     @Bindable var viewModel: SettingsViewModel
     @State private var isEditingServerConfig: Bool = false
+    @State private var showingTipJarSheet: Bool = false
 
     private var hasConfiguredServer: Bool {
         !viewModel.serverURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -34,10 +35,22 @@ struct CloudAccountSection: View {
                         .font(.subheadline)
                 }
             }
+
+            Button {
+                showingTipJarSheet = true
+            } label: {
+                Label("Apoyar a ReelMind (Propina)", systemImage: "bolt.heart.fill")
+                    .font(.subheadline)
+                    .foregroundStyle(Color.pink)
+            }
+            .buttonStyle(.plain)
         } header: {
             Text("Suscripción")
         } footer: {
             Text("Activa ReelMind Cloud para el análisis con IA sin configurar nada.")
+        }
+        .sheet(isPresented: $showingTipJarSheet) {
+            TipJarSheet()
         }
 
         Section {
