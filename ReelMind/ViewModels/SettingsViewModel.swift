@@ -113,8 +113,15 @@ public final class SettingsViewModel {
         let savedURL = defaults.string(forKey: "reelmind_server_url") ?? ""
         self.serverURL = Self.normalizedServerURLScheme(savedURL)
 
-        let savedToken = KeychainService.shared.get(key: "reelmind_api_token") ?? ""
-        self.apiToken = savedToken
+        let savedToken = (KeychainService.shared.get(key: "reelmind_api_token") ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let savedTokenIsJWT = savedToken.count >= 20 || savedToken.contains(".")
+        if savedTokenIsJWT {
+            self.apiToken = ""
+            self.isServerAuthenticated = true
+        } else {
+            self.apiToken = savedToken
+        }
         self.authenticatedProvider = defaults.string(forKey: "reelmind_auth_provider")
 
         if defaults.object(forKey: "reelmind_icloud_sync_enabled") != nil {
@@ -140,8 +147,9 @@ public final class SettingsViewModel {
         let trimmedURL = serverURL.trimmingCharacters(in: .whitespacesAndNewlines)
         let trimmedToken = apiToken.trimmingCharacters(in: .whitespacesAndNewlines)
         defaults.set(trimmedURL, forKey: "reelmind_server_url")
-        // Do not store a raw short PIN in the Bearer token Keychain slot; only persist full tokens or explicit clear.
-        if trimmedToken.isEmpty || trimmedToken.count >= 20 || trimmedToken.contains(".") {
+        // Never wipe the stored JWT when the visual PIN field is empty.
+        // Only persist values that look like full tokens; explicit clears happen in logoutServerSession().
+        if !trimmedToken.isEmpty && (trimmedToken.count >= 20 || trimmedToken.contains(".")) {
             KeychainService.shared.save(key: "reelmind_api_token", value: trimmedToken)
         }
         UserDefaults.standard.removeObject(forKey: "reelmind_api_token")

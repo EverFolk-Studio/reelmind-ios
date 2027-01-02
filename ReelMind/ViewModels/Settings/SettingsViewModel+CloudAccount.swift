@@ -71,10 +71,13 @@ extension SettingsViewModel {
 
         do {
             let trimmedPin = apiToken.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !trimmedPin.isEmpty {
+            let isRealPIN = !trimmedPin.isEmpty && trimmedPin.count < 20 && !trimmedPin.contains(".")
+            if isRealPIN {
                 let loggedIn = try await APIClient.shared.loginWithPIN(pin: trimmedPin)
                 if loggedIn {
                     storeAuthenticatedProvider("pin")
+                    apiToken = ""
+                    await refreshServerSession()
                 }
             }
             let status = try await APIClient.shared.checkAuthStatus()
@@ -185,8 +188,6 @@ extension SettingsViewModel {
 
         if keychainToken.isEmpty && !localToken.isEmpty {
             apiToken = localToken
-        } else if !keychainToken.isEmpty && apiToken != keychainToken {
-            apiToken = keychainToken
         }
 
         do {
