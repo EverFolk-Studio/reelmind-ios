@@ -35,7 +35,7 @@ targets:
         CFBundleInfoDictionaryVersion: "6.0"
         CFBundleName: $(PRODUCT_NAME)
         CFBundlePackageType: $(PRODUCT_BUNDLE_PACKAGE_TYPE)
-        CFBundleShortVersionString: "1.0.1"
+        CFBundleShortVersionString: "1.0.2"
         CFBundleVersion: "58"
         ITSAppUsesNonExemptEncryption: false
         SUPPORT_EMAIL: $(SUPPORT_EMAIL)
