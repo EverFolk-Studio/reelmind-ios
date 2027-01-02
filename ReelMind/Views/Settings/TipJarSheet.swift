@@ -11,7 +11,7 @@ struct TipJarSheet: View {
             List {
                 Section {
                     VStack(alignment: .leading, spacing: 10) {
-                        Label("Apoya el desarrollo independiente", systemImage: "bolt.heart.fill")
+                        Label("Apoya el desarrollo independiente", systemImage: "gift.fill")
                             .font(.headline)
                             .foregroundStyle(Color.accentColor)
 

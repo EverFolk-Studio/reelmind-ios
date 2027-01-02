@@ -331,9 +331,9 @@ public struct DashboardView: View {
                         Button {
                             showingTipJarSheet = true
                         } label: {
-                            Image(systemName: "bolt.heart.fill")
+                            Image(systemName: "gift.fill")
                                 .font(.title3)
-                                .foregroundStyle(Color.pink)
+                                .foregroundStyle(Color.orange)
                         }
                         .accessibilityLabel("Apoyar a ReelMind")
 

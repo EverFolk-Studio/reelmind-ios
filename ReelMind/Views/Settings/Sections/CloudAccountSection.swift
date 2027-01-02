@@ -39,9 +39,9 @@ struct CloudAccountSection: View {
             Button {
                 showingTipJarSheet = true
             } label: {
-                Label("Apoyar a ReelMind (Propina)", systemImage: "bolt.heart.fill")
+                Label("Apoyar a ReelMind (Propina)", systemImage: "gift.fill")
                     .font(.subheadline)
-                    .foregroundStyle(Color.pink)
+                    .foregroundStyle(Color.orange)
             }
             .buttonStyle(.plain)
         } header: {
