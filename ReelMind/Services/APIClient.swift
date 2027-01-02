@@ -143,6 +143,11 @@ public final class APIClient: Sendable {
         try await auth.deleteAccount()
     }
 
+    /// Notifies the server of logout (best effort) and clears the local session token.
+    public func logout() async {
+        await auth.logoutRemote()
+    }
+
     // MARK: - OAuth Endpoints
 
     public func authenticateWithApple(identityToken: String, authorizationCode: String? = nil, fullName: String? = nil, email: String? = nil) async throws -> Bool {

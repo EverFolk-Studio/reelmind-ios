@@ -207,6 +207,13 @@ public struct AuthAdapter: Sendable {
         transport.clearToken()
     }
 
+    /// Attempts to notify the server (`POST /api/auth/logout`) and always clears
+    /// the locally stored session token, even when offline.
+    public func logoutRemote() async {
+        _ = try? await transport.sendVoid(.post, path: "/api/auth/logout")
+        transport.clearToken()
+    }
+
     /// Verifies the configured server is reachable and healthy.
     public func healthCheck() async throws {
         try await transport.sendVoid(.get, path: "/api/health", includesAuthorization: false)

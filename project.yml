@@ -36,7 +36,7 @@ targets:
         CFBundleName: $(PRODUCT_NAME)
         CFBundlePackageType: $(PRODUCT_BUNDLE_PACKAGE_TYPE)
         CFBundleShortVersionString: "1.0.1"
-        CFBundleVersion: "57"
+        CFBundleVersion: "58"
         ITSAppUsesNonExemptEncryption: false
         SUPPORT_EMAIL: $(SUPPORT_EMAIL)
         LSRequiresIPhoneOS: true

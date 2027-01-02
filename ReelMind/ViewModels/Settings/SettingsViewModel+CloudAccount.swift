@@ -14,6 +14,8 @@ extension SettingsViewModel {
                 do {
                     let success = try await OAuthService.signInWithApple(credential: appleIDCredential)
                     if success {
+                        storeAuthenticatedProvider("apple")
+                        await refreshServerSession()
                         serverConnectionSuccess = true
                         serverStatusMessage = "¡Conectado con Apple con éxito!"
                     } else {
@@ -44,6 +46,8 @@ extension SettingsViewModel {
         do {
             let success = try await OAuthService.signInWithWebOAuth(provider: provider, authenticate: authenticate)
             if success {
+                storeAuthenticatedProvider(provider.lowercased())
+                await refreshServerSession()
                 serverConnectionSuccess = true
                 serverStatusMessage = "¡Conectado con \(provider.capitalized) con éxito!"
             } else {
@@ -68,7 +72,10 @@ extension SettingsViewModel {
         do {
             let trimmedPin = apiToken.trimmingCharacters(in: .whitespacesAndNewlines)
             if !trimmedPin.isEmpty {
-                _ = try await APIClient.shared.loginWithPIN(pin: trimmedPin)
+                let loggedIn = try await APIClient.shared.loginWithPIN(pin: trimmedPin)
+                if loggedIn {
+                    storeAuthenticatedProvider("pin")
+                }
             }
             let status = try await APIClient.shared.checkAuthStatus()
             if status.authRequired && !status.isAuthenticated {
@@ -77,6 +84,10 @@ extension SettingsViewModel {
                     ? "PIN incorrecto o sesión no autorizada."
                     : "Incorrect PIN or unauthorized session."
             } else {
+                if status.isAuthenticated && authenticatedProvider == nil {
+                    storeAuthenticatedProvider("pin")
+                }
+                await refreshServerSession()
                 serverConnectionSuccess = true
                 serverStatusMessage = Locale.current.language.languageCode?.identifier == "es"
                     ? "¡Conectado al servidor ReelMind con éxito!"
@@ -126,6 +137,8 @@ extension SettingsViewModel {
         do {
             let success = try await APIClient.shared.registerUser(username: cleanUser, pin: cleanPin, acceptedTerms: acceptedTerms)
             if success {
+                storeAuthenticatedProvider("pin")
+                await refreshServerSession()
                 serverConnectionSuccess = true
                 serverStatusMessage = Locale.current.language.languageCode?.identifier == "es"
                     ? "¡Cuenta @\(cleanUser) registrada y conectada con éxito!"
@@ -139,5 +152,73 @@ extension SettingsViewModel {
             serverConnectionSuccess = false
             serverStatusMessage = "Error: \(error.localizedDescription)"
         }
+    }
+
+    // MARK: - Server Session
+
+    /// Stores the provider that authenticated the current server session.
+    func storeAuthenticatedProvider(_ provider: String) {
+        let normalized = provider.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !normalized.isEmpty else { return }
+        authenticatedProvider = normalized
+        UserDefaults.appGroup.set(normalized, forKey: "reelmind_auth_provider")
+    }
+
+    /// Refreshes the server session state from `GET /api/auth/status` when
+    /// server mode is enabled and a token is available.
+    public func refreshServerSession() async {
+        guard useServerMode else { return }
+
+        let keychainToken = (KeychainService.shared.get(key: "reelmind_api_token") ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let localToken = apiToken.trimmingCharacters(in: .whitespacesAndNewlines)
+        let token = keychainToken.isEmpty ? localToken : keychainToken
+
+        guard !token.isEmpty else {
+            isServerAuthenticated = false
+            authenticatedUsername = nil
+            authenticatedProvider = nil
+            isServerAdmin = false
+            UserDefaults.appGroup.removeObject(forKey: "reelmind_auth_provider")
+            return
+        }
+
+        if keychainToken.isEmpty && !localToken.isEmpty {
+            apiToken = localToken
+        } else if !keychainToken.isEmpty && apiToken != keychainToken {
+            apiToken = keychainToken
+        }
+
+        do {
+            let status = try await APIClient.shared.checkAuthStatus()
+            isServerAuthenticated = status.isAuthenticated
+            if status.isAuthenticated {
+                authenticatedUsername = status.username
+                isServerAdmin = status.isAdmin
+            } else {
+                authenticatedUsername = nil
+                authenticatedProvider = nil
+                isServerAdmin = false
+                UserDefaults.appGroup.removeObject(forKey: "reelmind_auth_provider")
+            }
+        } catch {
+            // Offline or unreachable server: preserve the current local state.
+        }
+    }
+
+    /// Logs out from the ReelMind server, clears local credentials and state,
+    /// and reports success even if the server cannot be reached.
+    public func logoutServerSession() async {
+        await APIClient.shared.logout()
+        KeychainService.shared.delete(key: "reelmind_api_token")
+        apiToken = ""
+        authenticatedUsername = nil
+        authenticatedProvider = nil
+        isServerAuthenticated = false
+        isServerAdmin = false
+        UserDefaults.appGroup.removeObject(forKey: "reelmind_auth_provider")
+        UserDefaults.standard.removeObject(forKey: "reelmind_auth_provider")
+        serverConnectionSuccess = true
+        serverStatusMessage = "Sesión cerrada."
     }
 }

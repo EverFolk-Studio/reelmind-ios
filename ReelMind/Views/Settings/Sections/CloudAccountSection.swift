@@ -139,8 +139,54 @@ struct CloudAccountSection: View {
 
         if viewModel.useServerMode {
             Section(header: Text("Autenticación")) {
-                OAuthButtonsStack(viewModel: viewModel)
+                if viewModel.isServerAuthenticated {
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack(spacing: 10) {
+                            Image(systemName: "checkmark.circle.fill")
+                                .font(.title2)
+                                .foregroundStyle(.green)
+
+                            VStack(alignment: .leading, spacing: 2) {
+                                HStack(spacing: 6) {
+                                    Text("Sesión iniciada")
+                                        .font(.subheadline.bold())
+                                    if viewModel.isServerAdmin {
+                                        Text("Admin")
+                                            .font(.caption2.bold())
+                                            .padding(.horizontal, 6)
+                                            .padding(.vertical, 2)
+                                            .background(Color.orange.opacity(0.2))
+                                            .foregroundStyle(.orange)
+                                            .clipShape(Capsule())
+                                    }
+                                }
+                                Text(viewModel.authenticatedUsername ?? "Usuario")
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                                if let providerLabel = providerDisplayName(viewModel.authenticatedProvider) {
+                                    Text("Proveedor: \(providerLabel)")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                        }
+
+                        Button(role: .destructive) {
+                            Task {
+                                await viewModel.logoutServerSession()
+                            }
+                        } label: {
+                            Label("Cerrar sesión", systemImage: "rectangle.portrait.and.arrow.right")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered)
+                        .tint(.red)
+                    }
                     .padding(.vertical, 4)
+                } else {
+                    OAuthButtonsStack(viewModel: viewModel)
+                        .padding(.vertical, 4)
+                }
 
                 if viewModel.isOAuthLoading {
                     HStack {
@@ -151,6 +197,23 @@ struct CloudAccountSection: View {
                     }
                 }
             }
+            .task(id: viewModel.useServerMode) {
+                if viewModel.useServerMode {
+                    await viewModel.refreshServerSession()
+                }
+            }
+        }
+    }
+
+    private func providerDisplayName(_ provider: String?) -> String? {
+        guard let raw = provider?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !raw.isEmpty else { return nil }
+        switch raw.lowercased() {
+        case "google": return "Google"
+        case "apple": return "Apple"
+        case "github": return "GitHub"
+        case "pin": return "PIN"
+        default: return raw.capitalized
         }
     }
 }

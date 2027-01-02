@@ -33,6 +33,12 @@ public final class SettingsViewModel {
     // OAuth
     public var isOAuthLoading: Bool = false
 
+    // Server Session
+    public var isServerAuthenticated: Bool = false
+    public var authenticatedUsername: String? = nil
+    public var authenticatedProvider: String? = nil
+    public var isServerAdmin: Bool = false
+
     public enum OAuthProvider: String, CaseIterable, Identifiable {
         case apple = "apple"
         case google = "google"
@@ -109,6 +115,7 @@ public final class SettingsViewModel {
 
         let savedToken = KeychainService.shared.get(key: "reelmind_api_token") ?? ""
         self.apiToken = savedToken
+        self.authenticatedProvider = defaults.string(forKey: "reelmind_auth_provider")
 
         if defaults.object(forKey: "reelmind_icloud_sync_enabled") != nil {
             self.iCloudSyncEnabled = defaults.bool(forKey: "reelmind_icloud_sync_enabled")
