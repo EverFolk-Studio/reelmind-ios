@@ -5,6 +5,13 @@ import AuthenticationServices
 /// and the ReelMind Cloud subscription entry point.
 struct CloudAccountSection: View {
     @Bindable var viewModel: SettingsViewModel
+    @State private var isEditingServerConfig: Bool = false
+
+    private var hasConfiguredServer: Bool {
+        !viewModel.serverURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && (viewModel.isServerAuthenticated
+                || !viewModel.apiToken.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+    }
 
     var body: some View {
         Section {
@@ -41,35 +48,33 @@ struct CloudAccountSection: View {
                 }
 
             if viewModel.useServerMode {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("URL del Servidor")
-                        .font(.caption.bold())
-                        .foregroundStyle(.secondary)
-                    TextField("https://tu-servidor-reelmind.com", text: $viewModel.serverURL)
-                        .keyboardType(.URL)
-                        .autocorrectionDisabled()
-                        .textInputAutocapitalization(.never)
-                        .onChange(of: viewModel.serverURL) { _, _ in
-                            viewModel.normalizeServerURLScheme()
+                if hasConfiguredServer && !isEditingServerConfig {
+                    // Protected / collapsed mode: prevents accidental deletion of server URL or PIN
+                    HStack(spacing: 10) {
+                        Image(systemName: "lock.shield.fill")
+                            .foregroundStyle(.green)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Servidor protegido")
+                                .font(.subheadline.bold())
+                            Text(viewModel.serverURL)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                            Text("Credenciales guardadas")
+                                .font(.caption2)
+                                .foregroundStyle(.green)
                         }
-                        .onSubmit { viewModel.saveSettings() }
-                }
-
-                Picker("Acceso al Servidor", selection: $viewModel.authMode) {
-                    Text("Iniciar Sesión").tag(0)
-                    Text("Crear Cuenta").tag(1)
-                }
-                .pickerStyle(.segmented)
-                .padding(.vertical, 4)
-
-                if viewModel.authMode == 0 {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("PIN / Token de Acceso")
-                            .font(.caption.bold())
-                            .foregroundStyle(.secondary)
-                        SecureField("PIN personal", text: $viewModel.apiToken)
-                            .onSubmit { viewModel.saveSettings() }
+                        Spacer()
+                        Button {
+                            isEditingServerConfig = true
+                        } label: {
+                            Label("Editar", systemImage: "pencil")
+                                .font(.footnote)
+                        }
+                        .buttonStyle(.bordered)
                     }
+                    .padding(.vertical, 2)
 
                     Button {
                         Task {
@@ -86,40 +91,99 @@ struct CloudAccountSection: View {
                     }
                     .disabled(viewModel.isTestingServer)
                 } else {
+                    // Edit mode: full editable fields
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Nombre de Usuario")
+                        Text("URL del Servidor")
                             .font(.caption.bold())
                             .foregroundStyle(.secondary)
-                        TextField("ej. carlos", text: $viewModel.registerUsername)
+                        TextField("https://tu-servidor-reelmind.com", text: $viewModel.serverURL)
+                            .keyboardType(.URL)
                             .autocorrectionDisabled()
                             .textInputAutocapitalization(.never)
-                    }
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("PIN de Acceso")
-                            .font(.caption.bold())
-                            .foregroundStyle(.secondary)
-                        SecureField("Mínimo 8 caracteres", text: $viewModel.registerPIN)
-                    }
-
-                    Toggle("Acepto los Términos de Servicio y la Política de Privacidad", isOn: $viewModel.acceptedTerms)
-                        .font(.caption)
-                        .tint(NeoBrutalTheme.lime)
-
-                    Button {
-                        Task {
-                            await viewModel.registerAccount()
-                        }
-                    } label: {
-                        HStack {
-                            if viewModel.isRegistering {
-                                ProgressView()
-                                    .padding(.trailing, 4)
+                            .onChange(of: viewModel.serverURL) { _, _ in
+                                viewModel.normalizeServerURLScheme()
                             }
-                            Text("Crear Cuenta e Iniciar Sesión")
-                        }
+                            .onSubmit { viewModel.saveSettings() }
                     }
-                    .disabled(viewModel.isRegistering || !viewModel.acceptedTerms)
+
+                    Picker("Acceso al Servidor", selection: $viewModel.authMode) {
+                        Text("Iniciar Sesión").tag(0)
+                        Text("Crear Cuenta").tag(1)
+                    }
+                    .pickerStyle(.segmented)
+                    .padding(.vertical, 4)
+
+                    if viewModel.authMode == 0 {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("PIN / Token de Acceso")
+                                .font(.caption.bold())
+                                .foregroundStyle(.secondary)
+                            SecureField("PIN personal", text: $viewModel.apiToken)
+                                .onSubmit { viewModel.saveSettings() }
+                        }
+
+                        Button {
+                            Task {
+                                await viewModel.testServerConnection()
+                            }
+                        } label: {
+                            HStack {
+                                if viewModel.isTestingServer {
+                                    ProgressView()
+                                        .padding(.trailing, 4)
+                                }
+                                Label("Verificar Conexión con el Servidor", systemImage: "arrow.counterclockwise")
+                            }
+                        }
+                        .disabled(viewModel.isTestingServer)
+                    } else {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Nombre de Usuario")
+                                .font(.caption.bold())
+                                .foregroundStyle(.secondary)
+                            TextField("ej. carlos", text: $viewModel.registerUsername)
+                                .autocorrectionDisabled()
+                                .textInputAutocapitalization(.never)
+                        }
+
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("PIN de Acceso")
+                                .font(.caption.bold())
+                                .foregroundStyle(.secondary)
+                            SecureField("Mínimo 8 caracteres", text: $viewModel.registerPIN)
+                        }
+
+                        Toggle("Acepto los Términos de Servicio y la Política de Privacidad", isOn: $viewModel.acceptedTerms)
+                            .font(.caption)
+                            .tint(NeoBrutalTheme.lime)
+
+                        Button {
+                            Task {
+                                await viewModel.registerAccount()
+                            }
+                        } label: {
+                            HStack {
+                                if viewModel.isRegistering {
+                                    ProgressView()
+                                        .padding(.trailing, 4)
+                                }
+                                Text("Crear Cuenta e Iniciar Sesión")
+                            }
+                        }
+                        .disabled(viewModel.isRegistering || !viewModel.acceptedTerms)
+                    }
+
+                    if hasConfiguredServer {
+                        Button {
+                            viewModel.saveSettings()
+                            isEditingServerConfig = false
+                        } label: {
+                            Label("Guardar y bloquear", systemImage: "lock.fill")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(NeoBrutalTheme.lime)
+                    }
                 }
 
                 if let msg = viewModel.serverStatusMessage {
